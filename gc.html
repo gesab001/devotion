@@ -18,6 +18,10 @@ console.log(queryString);
 const urlParams = new URLSearchParams(queryString);
 const bookcode = urlParams.get('topic').toUpperCase();
 console.log(bookcode);
+const rawValue = localStorage.getItem("currentID");
+var currentID = rawValue !== null ? parseInt(rawValue, 10) : 1165;
+
+showEgwParagraph(bookcode, currentID);
 
 function showEgwParagraph(bookcode, currentID){
 
@@ -38,14 +42,12 @@ function showEgwParagraph(bookcode, currentID){
     }
     xhttp.open("GET", url);
     xhttp.send();	
+	fetchReference();
 
 }
 
 
-const rawValue = localStorage.getItem("currentID");
-var currentID = rawValue !== null ? parseInt(rawValue, 10) : 1165;
 
-showEgwParagraph(bookcode, currentID);
 
 function prev_paragraph(){
   currentID = currentID - 1;
@@ -116,5 +118,5 @@ function fetchReference() {
 }
 
 
-fetchReference();
+
 </script>
