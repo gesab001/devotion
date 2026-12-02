@@ -68,28 +68,30 @@ function saveCurrentParagraphToStorage(){
 	console.log(savedCurrentId); // Outputs: "Alice"
 }
 
-async function fetchReference() {
-  const url = 'https://raw.githubusercontent.com/gesab001/egw/refs/heads/master/gc/gc.json';
-
-  try {
-    // 1. Fetch the data
-    const response = await fetch(url);
-
-    // 2. Check if the HTTP status is OK (200-299)
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-
-    // 3. Parse the response body as JSON
-    const bookdata = await response.json();
-	//document.getElementById("booktitle").innerHTML = bookdata["book_info"]["booktitle"];
-    console.log(bookdata);
-
-  } catch (error) {
-    // Handles network failures, bad status codes, and JSON parsing errors
-    console.error('Failed to fetch or process JSON:', error);
-  }
+function getParagraphsByFilename(jsondata, search) {
+  console.log(jsondata);
+  console.log("search: ", search);
+  return Object.values(jsondata.chapters || {})
+    .flatMap((chapter) => chapter.paragraphs || [])
+    .filter((item) => item.file_name === search);
 }
+  
+function fetchReference() {
+    const url = 'https://raw.githubusercontent.com/gesab001/egw/refs/heads/master/gc/gc.json';
+	const xhttp = new XMLHttpRequest();
+    xhttp.onload = function() {
+	
+			jsondata = JSON.parse(this.responseText);
+			console.log(jsondata);
+			var filename = "book_"+bookcode+"_id_"+currentID+".json";
+			var match = getParagraphsByFilename(jsondata, filename);
+			console.log("match: ", match);
+			
+    }
+    xhttp.open("GET", url);
+    xhttp.send();	
+}
+
 
 fetchReference();
 </script>
