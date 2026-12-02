@@ -33,7 +33,7 @@ function showEgwParagraph(bookcode, currentID){
 			var paragraphN = paragraph["paragraph"];
             //console.log("paragraph: " + JSON.stringify(paragraph));
 			document.getElementById("egw_paragraph").innerHTML = word;
-			document.getElementById("egw_paragraph_reference").innerHTML = "(White, E.G, " + bookcode + ", page " + page + ", paragraph " + paragraphN  + ")";
+			//document.getElementById("egw_paragraph_reference").innerHTML = "(White, E.G, " + bookcode + ", page " + page + ", paragraph " + paragraphN  + ")";
 			
     }
     xhttp.open("GET", url);
@@ -67,7 +67,7 @@ function saveCurrentParagraphToStorage(){
 	const savedCurrentId = localStorage.getItem('currentID');
 	console.log(savedCurrentId); // Outputs: "Alice"
 }
-
+/*
 function getParagraphsByFilename(jsondata, search) {
   console.log(jsondata);
   console.log("search: ", search);
@@ -75,7 +75,27 @@ function getParagraphsByFilename(jsondata, search) {
     .flatMap((chapter) => chapter.paragraphs || [])
     .filter((item) => item.file_name === search);
 }
-  
+ */
+function getParagraphsByFilename(data, searchFileName) {
+  const results = [];
+
+  for (const chapterKey of Object.keys(data.chapters || {})) {
+    const chapter = data.chapters[chapterKey];
+    const chapterTitle = chapter.chapterTitle;
+    const paragraphs = chapter.paragraphs || [];
+
+    for (const item of paragraphs) {
+      if (item.file_name === searchFileName) {
+        results.push({
+          chapterTitle,
+          paragraphItem: item,
+        });
+      }
+    }
+  }
+
+  return results;
+} 
 function fetchReference() {
     const url = 'https://raw.githubusercontent.com/gesab001/egw/refs/heads/master/gc/gc.json';
 	const xhttp = new XMLHttpRequest();
@@ -86,7 +106,10 @@ function fetchReference() {
 			var filename = "book_"+bookcode+"_id_"+currentID+".json";
 			var match = getParagraphsByFilename(jsondata, filename);
 			console.log("match: ", match);
-			
+			var chapterTitle = match[0]["chapterTitle"];
+			var page = match[0]["paragraphItem"]["page"];
+			var paragraphN = match[0]["paragraphItem"]["paragraph"];
+			document.getElementById("egw_paragraph_reference").innerHTML = "(White, E.G, " + bookcode + ', "' +chapterTitle+  '", page ' + page + ", paragraph " + paragraphN  + ")";			
     }
     xhttp.open("GET", url);
     xhttp.send();	
