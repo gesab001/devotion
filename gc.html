@@ -1,0 +1,95 @@
+<html>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<body>	
+<button id="prev_button" onclick="prev_paragraph()">PREVIOUS</button><button id="next_button" onclick="next_paragraph()">NEXT</button>
+<div id="egw_paragraph"></div>
+<div id="egw_paragraph_reference"></div>
+
+</body>
+
+</html>
+<script>
+
+const prev_button = document.getElementById("prev_button");
+const next_button = document.getElementById("next_button");
+const queryString = window.location.search;
+console.log(queryString);
+const urlParams = new URLSearchParams(queryString);
+const bookcode = urlParams.get('topic').toUpperCase();
+console.log(bookcode);
+
+function showEgwParagraph(bookcode, currentID){
+
+    const url = "https://gesab001.github.io/assets/egw/"+bookcode+"/"+"book_"+bookcode+"_id_"+currentID+".json";
+ 
+
+	const xhttp = new XMLHttpRequest();
+    xhttp.onload = function() {
+			var paragraph = JSON.parse(this.responseText);
+			var word = paragraph["word"];
+			var page = paragraph["page"];
+			var bookcode = paragraph["bookcode"];
+			var paragraphN = paragraph["paragraph"];
+            //console.log("paragraph: " + JSON.stringify(paragraph));
+			document.getElementById("egw_paragraph").innerHTML = word;
+			document.getElementById("egw_paragraph_reference").innerHTML = "(White, E.G, " + bookcode + ", page " + page + ", paragraph " + paragraphN  + ")";
+			
+    }
+    xhttp.open("GET", url);
+    xhttp.send();	
+
+}
+
+
+const rawValue = localStorage.getItem("currentID");
+var currentID = rawValue !== null ? parseInt(rawValue, 10) : 1165;
+
+showEgwParagraph(bookcode, currentID);
+
+function prev_paragraph(){
+  currentID = currentID - 1;
+  showEgwParagraph(bookcode, currentID);
+  saveCurrentParagraphToStorage();
+}
+
+function next_paragraph(){
+   currentID = currentID + 1;
+   showEgwParagraph(bookcode, currentID);
+   saveCurrentParagraphToStorage();
+}
+
+function saveCurrentParagraphToStorage(){
+   // Save a string
+	localStorage.setItem('currentID', currentID);
+
+	// Retrieve the saved string
+	const savedCurrentId = localStorage.getItem('currentID');
+	console.log(savedCurrentId); // Outputs: "Alice"
+}
+
+async function fetchReference() {
+  const url = 'https://raw.githubusercontent.com/gesab001/egw/refs/heads/master/gc/gc.json';
+
+  try {
+    // 1. Fetch the data
+    const response = await fetch(url);
+
+    // 2. Check if the HTTP status is OK (200-299)
+    if (!response.ok) {
+      throw new Error(`HTTP error! Status: ${response.status}`);
+    }
+
+    // 3. Parse the response body as JSON
+    const bookdata = await response.json();
+	//document.getElementById("booktitle").innerHTML = bookdata["book_info"]["booktitle"];
+    console.log(bookdata);
+
+  } catch (error) {
+    // Handles network failures, bad status codes, and JSON parsing errors
+    console.error('Failed to fetch or process JSON:', error);
+  }
+}
+
+fetchReference();
+</script>
