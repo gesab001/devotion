@@ -370,17 +370,17 @@ const searchString = 'example';
 
 // 2. Loop through and check if the string is in the href
 links.forEach(link => {
-  console.log(link.href);
+  //console.log(link.href);
   const url = new URL(link.href);
 
   // Get specific parameter values
   const video = url.searchParams.get("video"); // "shoes"
   const folder = url.searchParams.get("folder");   
-  console.log(video);
-  console.log(folder);  // "blue"
+  //console.log(video);
+  //console.log(folder);  // "blue"
   // Check if already completed on page load
   if (localStorage.getItem(folder+"_"+video+"_finished") === 'true') {
-	console.log('User already finished this video.');
+	//console.log('User already finished this video.');
 	if (link.querySelector('div')) {
     link.style.opacity = '0.5'; // Set your desired opacity (0 to 1)
 	link.style.border = '2px solid #007bff';
@@ -389,7 +389,7 @@ links.forEach(link => {
     link.style.display = 'inline-block'; 
     }
   }else{
-	console.log("User hasn't watched this video");
+	//console.log("User hasn't watched this video");
   }
 
 });
