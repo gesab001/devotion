@@ -89,6 +89,7 @@ function getParagraphsByFilename(data, searchFileName) {
     for (const item of paragraphs) {
       if (item.file_name === searchFileName) {
         results.push({
+		  chapterKey,
           chapterTitle,
           paragraphItem: item,
         });
@@ -108,10 +109,11 @@ function fetchReference() {
 			var filename = "book_"+bookcode+"_id_"+currentID+".json";
 			var match = getParagraphsByFilename(jsondata, filename);
 			console.log("match: ", match);
+			var chapterNumber = match[0]["chapterKey"];
 			var chapterTitle = match[0]["chapterTitle"];
 			var page = match[0]["paragraphItem"]["page"];
 			var paragraphN = match[0]["paragraphItem"]["paragraph"];
-			document.getElementById("egw_paragraph_reference").innerHTML = "(White, E.G, " + bookcode + ', "' +chapterTitle+  '", page ' + page + ", paragraph " + paragraphN  + ")";			
+			document.getElementById("egw_paragraph_reference").innerHTML = "(White, E.G, " + bookcode + ', "Chapter ' +chapterNumber +": "+chapterTitle+  '", page ' + page + ", paragraph " + paragraphN  + ")";			
     }
     xhttp.open("GET", url);
     xhttp.send();	
