@@ -14,6 +14,8 @@
   </video>
 
   <script>
+    const channel = new BroadcastChannel('video_events');
+
     const params = new URLSearchParams(window.location.search);
     const player = document.getElementById("player");
     const track = document.getElementById("subtitles");
@@ -52,7 +54,9 @@
 	  player.addEventListener('ended', () => {
 		localStorage.setItem(folder+"_"+params.get("video")+"_finished", 'true');
 		console.log('Video finished! Progress saved.');
+		channel.postMessage({ status: 'finished', folder: folder, video: params.get("video") });
 	  });
+
 	
   </script>
 </body>

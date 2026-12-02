@@ -393,6 +393,53 @@ links.forEach(link => {
   }
 
 });
+
+document.addEventListener('click', (event) => {
+  // .closest('a') handles clicks even if the link contains an <img> or <span>
+  const link = event.target.closest('a');
+
+  if (link) {
+    // Optional: Stop the browser from following the link immediately
+    // event.preventDefault(); 
+
+    console.log('Link clicked:', link.href);
+  }
+});
+
+function updateVideoStatus(event){
+
+	links.forEach(link => {
+	  //console.log(link.href);
+	  const url = new URL(link.href);
+
+	  // Get specific parameter values
+	  const video = url.searchParams.get("video"); // "shoes"
+	  const folder = url.searchParams.get("folder");   
+	  //console.log(video);
+	  //console.log(folder);  // "blue"
+	  if (event.data.folder==folder && event.data.video==video){
+           console.log("found match change video status for: " + event.data.folder + " " + event.data.video);
+		   	if (link.querySelector('div')) {
+				link.style.opacity = '0.5'; // Set your desired opacity (0 to 1)
+				link.style.border = '2px solid #007bff';
+				
+				// Optional: Ensure the <a> tag wraps the inner <div> properly
+				link.style.display = 'inline-block'; 
+			}
+
+	  }
+	});
+}
+const channel = new BroadcastChannel('video_events');
+
+
+channel.onmessage = (event) => {
+  if (event.data.status === 'finished') {
+	updateVideoStatus(event);
+	
+	
+  }
+};
   </script>
 
 </html>
