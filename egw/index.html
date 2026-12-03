@@ -10,11 +10,9 @@ https://cdn.jsdelivr.net/npm/dropbox@10.66.0/dist/Dropbox-sdk.min.js
 <div>
 <h2>Notes</h2>
 
-<form action="addNotes.py" method="post" enctype="text/plain">
+<form id="NotesForm">
 Name:<br>
 <input type="text" name="name"><br>
-E-mail:<br>
-<input type="text" name="mail"><br>
 Comment:<br>
 <input type="text" name="comment" size="50"><br><br>
 <input type="submit" value="Send">
@@ -27,7 +25,7 @@ Comment:<br>
 </html>
 <script>
 
-
+const form = document.getElementById('NotesForm');
 const queryString = window.location.search;
 console.log(queryString);
 const urlParams = new URLSearchParams(queryString);
@@ -100,34 +98,48 @@ function getCurrentEgwId(bookcode, total){
 
 fetchEGWBookList(topic);
 
-async function updateFileFromBrowser(dbx, newText) {
-  // Convert text or data into a Blob
-  const fileBlob = new Blob([newText], { type: 'text/plain' });
+
+async function getJsonFile(token, dropboxPath) {
+    const dbx = new Dropbox.Dropbox({ accessToken: token });
 
   try {
-	const response = await dbx.filesUpload({
-	  path: 'notes.txt',
-	  contents: fileBlob,
-	  mode: { '.tag': 'overwrite' }
-	});
+    // Path must start with a forward slash, e.g., '/folder/data.json'
+    const response = await dbx.filesDownload({ path: dropboxPath });
+    
+    let rawText;
+    if (response.result.fileBlob) {
+      // Browser environment
+      rawText = await response.result.fileBlob.text();
+    } else if (response.result.fileBinary) {
+      // Node.js environment
+      rawText = response.result.fileBinary.toString('utf8');
+    }
 
-	console.log('Updated in browser:', response.result);
+    const jsonData = JSON.parse(rawText);
+    console.log('Parsed JSON:', jsonData);
+	updateNotes(token, jsonData, dropboxPath);
   } catch (error) {
-	console.error('Upload failed:', error);
+    console.error('Error fetching JSON from Dropbox:', error);
   }
 }
 	
-async function updateNotes(token){
+async function updateNotes(token, jsondata, dropboxPath){
 
     //console.log("updateNotes token: " + token);
     const dbx = new Dropbox.Dropbox({ accessToken: token });
-   // 1. Prepare your JSON data
-      const data = {
-        user: 'Alex',
-        timestamp: new Date().toISOString(),
-        active: true
-      };
-      const jsonString = JSON.stringify(data, null, 2);
+
+
+	    // Gather all named inputs into key-value pairs
+	  const formData = new FormData(form);
+	  const data = Object.fromEntries(formData.entries());
+
+	  console.log(data); // Example output: { username: "Alex", email: "alex@example.com" }
+	  console.log(data.name); // Access a single field directly
+	  console.log(data.comment);
+	  var timestampNow = Date.now();
+	  var newObject = {"name": data.name, "comment": data.comment, "timestamp": timestampNow};
+	  jsondata["items"].push(newObject);
+      const jsonString = JSON.stringify(jsondata, null, 2);
 
       // 2. Upload to Dropbox (for files under 150 MB)
       try {
@@ -144,7 +156,8 @@ async function updateNotes(token){
 
 }
 
-function getToken(){
+
+function getTokenAndGetFile(){
 	const xhr = new XMLHttpRequest();
 
 	// 1. Configure the request (Method, URL, Async)
@@ -159,7 +172,8 @@ function getToken(){
 		// Success! xhr.response is already a JavaScript object
 		const data = xhr.response["dropbox_token"];
 		//console.log(data);
-		updateNotes(data);
+		var dropboxPath = "/notes.json";
+		getJsonFile(data, dropboxPath);
 
 	  } else {
 		// Server responded with an error status (e.g., 404 or 500)
@@ -177,5 +191,15 @@ function getToken(){
 
 }
 
-getToken();
+
+
+
+
+
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault(); // Stops the browser from refreshing the page
+
+  getTokenAndGetFile();
+});
 </script>
