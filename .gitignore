@@ -3,3 +3,4 @@ sermons/*.mp3
 stretch/*.mp4
 workout/*.mp4
 credentials.json
+egw/dropbox_token.json

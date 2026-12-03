@@ -1,0 +1,181 @@
+<html>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script src="
+https://cdn.jsdelivr.net/npm/dropbox@10.66.0/dist/Dropbox-sdk.min.js
+"></script>
+<body>	
+<div id="egw_paragraph"></div>
+<div id="egw_paragraph_reference"></div>
+
+<div>
+<h2>Notes</h2>
+
+<form action="addNotes.py" method="post" enctype="text/plain">
+Name:<br>
+<input type="text" name="name"><br>
+E-mail:<br>
+<input type="text" name="mail"><br>
+Comment:<br>
+<input type="text" name="comment" size="50"><br><br>
+<input type="submit" value="Send">
+<input type="reset" value="Reset">
+</form>
+
+</div>
+</body>
+
+</html>
+<script>
+
+
+const queryString = window.location.search;
+console.log(queryString);
+const urlParams = new URLSearchParams(queryString);
+const topic = urlParams.get('topic');
+console.log(topic);
+
+function fetchEGWBookList(_topic){
+	  const xhttp = new XMLHttpRequest();
+  xhttp.onload = function() {
+			var egwBooklist = JSON.parse(this.responseText)["items"];
+			var bookcode = "";
+			var total = 0;
+			var currentID = 0;
+			for (x=0; x<egwBooklist.length; x++){
+				_bookcode = egwBooklist[x]["bookcode"];
+				if (_topic.toLowerCase()==_bookcode.toLowerCase()){
+  				  console.log("match " + _bookcode);
+				  bookcode = _bookcode;
+				  total = egwBooklist[x]["total"];
+				}
+			}
+			currentID = getCurrentEgwId(bookcode, total);
+			console.log("currentID: " + currentID);
+			
+			showEgwParagraph(bookcode, currentID);
+  }
+  xhttp.open("GET", "https://gesab001.github.io/assets/egw/booklist.json");
+  xhttp.send();
+  
+}
+
+
+function showEgwParagraph(bookcode, currentID){
+
+    const url = "https://gesab001.github.io/assets/egw/"+bookcode+"/"+"book_"+bookcode+"_id_"+currentID+".json";
+ 
+
+	const xhttp = new XMLHttpRequest();
+    xhttp.onload = function() {
+			var paragraph = JSON.parse(this.responseText);
+			var word = paragraph["word"];
+			var page = paragraph["page"];
+			var bookcode = paragraph["bookcode"];
+			var paragraphN = paragraph["paragraph"];
+            //console.log("paragraph: " + JSON.stringify(paragraph));
+			document.getElementById("egw_paragraph").innerHTML = word;
+			document.getElementById("egw_paragraph_reference").innerHTML = "(White, E.G, " + bookcode + ", page " + page + ", paragraph " + paragraphN  + ")";
+			
+    }
+    xhttp.open("GET", url);
+    xhttp.send();	
+
+}
+
+function getCurrentEgwId(bookcode, total){
+	var date1 = new Date();
+    var date2 = new Date(2018, 5, 22);
+    if (bookcode==="DA"){
+       date2 = new Date(2016, 11, 30);
+    }
+    if (bookcode==="CL"){
+       date2 = new Date(2016, 4,15);
+    }
+    var difference = date1.getTime() - date2.getTime();
+    var minutesDifference = Math.floor(difference/1000/60/60/24);
+	//alert("days difference " +minutesDifference);
+    var currentID=minutesDifference;
+    return currentID % total;
+}
+
+fetchEGWBookList(topic);
+
+async function updateFileFromBrowser(dbx, newText) {
+  // Convert text or data into a Blob
+  const fileBlob = new Blob([newText], { type: 'text/plain' });
+
+  try {
+	const response = await dbx.filesUpload({
+	  path: 'notes.txt',
+	  contents: fileBlob,
+	  mode: { '.tag': 'overwrite' }
+	});
+
+	console.log('Updated in browser:', response.result);
+  } catch (error) {
+	console.error('Upload failed:', error);
+  }
+}
+	
+async function updateNotes(token){
+
+    //console.log("updateNotes token: " + token);
+    const dbx = new Dropbox.Dropbox({ accessToken: token });
+   // 1. Prepare your JSON data
+      const data = {
+        user: 'Alex',
+        timestamp: new Date().toISOString(),
+        active: true
+      };
+      const jsonString = JSON.stringify(data, null, 2);
+
+      // 2. Upload to Dropbox (for files under 150 MB)
+      try {
+        const response = await dbx.filesUpload({
+          path: '/notes.json',       // Destination path in Dropbox
+          contents: jsonString,     // Accepts a string, Blob, or File object
+          mode: { '.tag': 'overwrite' } // Use 'add' to avoid overwriting
+        });
+        console.log('Upload successful:', response.result);
+      } catch (error) {
+        console.error('Upload failed:', error);
+      }
+
+
+}
+
+function getToken(){
+	const xhr = new XMLHttpRequest();
+
+	// 1. Configure the request (Method, URL, Async)
+	xhr.open('GET', 'dropbox_token.json', true);
+
+	// 2. Tell XHR to automatically parse the JSON response
+	xhr.responseType = 'json';
+
+	// 3. Define what happens when the request completes
+	xhr.onload = function () {
+	  if (xhr.status >= 200 && xhr.status < 300) {
+		// Success! xhr.response is already a JavaScript object
+		const data = xhr.response["dropbox_token"];
+		//console.log(data);
+		updateNotes(data);
+
+	  } else {
+		// Server responded with an error status (e.g., 404 or 500)
+		console.error('HTTP Error:', xhr.status, xhr.statusText);
+	  }
+	};
+
+	// 4. Handle network-level failures (e.g., offline, CORS issues)
+	xhr.onerror = function () {
+	  console.error('Network request failed.');
+	};
+
+	// 5. Send the request
+	xhr.send();
+
+}
+
+getToken();
+</script>
