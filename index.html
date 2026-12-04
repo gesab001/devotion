@@ -328,6 +328,7 @@ div.sticky {
 
 async function getJsonFile(token, dropboxPath, purpose) {
 	console.log(token);
+	console.log("purpose", purpose);
     const dbx = new Dropbox.Dropbox({ accessToken: token });
   try {
     // Path must start with a forward slash, e.g., '/folder/data.json'
@@ -381,7 +382,8 @@ async function saveTimerToDropbox(token, jsondata, dropboxPath){
 	  console.log("startTimer: " + startTimer); // Access a single field directly
 	  console.log("endTimer: " + endTimer);
 	  
-	  var jsondata = {"startTimer": startTimer, "endTimer": endTimer};
+	  jsondata["startTimer"] = startTimer;
+	  jsondata["endTimer"] = endTimer;
       const jsonString = JSON.stringify(jsondata, null, 2);
 
       // 2. Upload to Dropbox (for files under 150 MB)
@@ -463,14 +465,21 @@ function getDropboxCredentials(purpose){
 	  } else {
 		// Server responded with an error status (e.g., 404 or 500)
 		console.error('HTTP Error:', xhr.status, xhr.statusText);
+		checkLocalStorageForActiveTimer(purpose);
 	  }
 	};
 
-	// 4. Handle network-level failures (e.g., offline, CORS issues)
-	xhr.onerror = function () {
-	  console.error('Network request failed.');
-	};
 
+	xhr.onerror = function () {
+	  // xhr.status is 0 when the request fails at the network level
+	  if (xhr.status === 0 && !navigator.onLine) {
+		console.error('Network error: The device appears to be offline.');
+			  checkLocalStorageForActiveTimer(purpose	);
+	  } else {
+		console.error('Network error: Request failed (could be CORS, DNS, or connection reset).');
+			  checkLocalStorageForActiveTimer(purpose	);
+	  }
+	};
 	// 5. Send the request
 	xhr.send();
 
@@ -512,6 +521,7 @@ function getDropboxCredentials(purpose){
 	  endTimer = startTimer + 900;
       if (timerId !== null) return; 
 	  getDropboxCredentials("save");
+	  checkLocalStorageForActiveTimer("save");
       timerId = setInterval(() => {
 	    const timestampInSecondsNow = Math.floor(Date.now() / 1000);
         console.log(timestampInSecondsNow);
@@ -532,9 +542,24 @@ function getDropboxCredentials(purpose){
     }
 
     function resetTimer() {
-      pauseTimer();
-      timeLeft = 900;
-      updateDisplay();
+     // Prevent multiple intervals from running at the same time
+	  startTimer = Math.floor(Date.now() / 1000);
+	  endTimer = startTimer + 900;
+      timerId = null;
+	  getDropboxCredentials("save");
+	  checkLocalStorageForActiveTimer("save");
+      timerId = setInterval(() => {
+	    const timestampInSecondsNow = Math.floor(Date.now() / 1000);
+        console.log(timestampInSecondsNow);
+        if (timeLeft > 0) {
+          timeLeft--;
+          updateDisplay();
+        } else {
+          clearInterval(timerId);
+          timerId = null;
+          alert("Time's up!");
+        }
+      }, 1000);
     }
 	
 	const buttonsWithoutId = document.querySelectorAll('button:not([id])');
@@ -624,6 +649,38 @@ channel.onmessage = (event) => {
 function checkForActiveTimerInDropbox(){
    getDropboxCredentials("load");
 }
+
+function checkLocalStorageForActiveTimer(purpose){
+
+
+	
+	if (purpose=="load"){
+		const savedTimerEnd = localStorage.getItem('timerEnd');
+		const savedTimerStart = localStorage.getItem('timerStart');
+		if (savedTimerEnd !== null) {
+			console.log(savedTimerEnd);
+			var timerNow = Math.floor(Date.now() / 1000);
+			if (timerNow>savedTimerEnd){
+			   console.log("saved timer has expired. start a new one");
+			   startNewTimer();
+			}else{
+				  startTimer = savedTimerStart;
+				  endTimer = savedTimerEnd;
+				  console.log("previous timer is still active. load the active timer from local storage");
+				  loadActiveTimer();
+			}
+		} else {
+			console.log('No timer found');
+			startNewTimer();
+		}	
+
+	}
+	if (purpose=="save"){
+	  localStorage.setItem("timerEnd", endTimer);
+	  localStorage.setItem("startTimer", startTimer);
+	}
+}
+
 
 checkForActiveTimerInDropbox();
 
