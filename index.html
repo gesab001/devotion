@@ -442,7 +442,7 @@ function getDropboxCredentials(purpose){
 	const xhr = new XMLHttpRequest();
 
 	// 1. Configure the request (Method, URL, Async)
-	xhr.open('GET', 'egw/dropbox_token.json', true);
+	xhr.open('GET', 'http://localhost:8000/dropbox_token.json', true);
 
 	// 2. Tell XHR to automatically parse the JSON response
 	xhr.responseType = 'json';
