@@ -124,8 +124,10 @@ async function updateNotes(dbx, jsondata, dropboxPath){
           mode: { '.tag': 'overwrite' } // Use 'add' to avoid overwriting
         });
         console.log('Upload successful:', response.result);
+		alert('Upload successful');
       } catch (error) {
         console.error('Upload failed:', error);
+		alert('Upload failed:', error);
       }
 
 
@@ -244,10 +246,11 @@ function getDropboxCredentials(){
 
 
 
-
+  
 form.addEventListener('submit', (event) => {
   event.preventDefault(); // Stops the browser from refreshing the page
 
   getDropboxCredentials();
+  
 });
 </script>
