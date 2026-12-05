@@ -97,36 +97,11 @@ function getCurrentEgwId(bookcode, total){
 }
 
 fetchEGWBookList(topic);
-
-
-async function getJsonFile(token, dropboxPath) {
-    const dbx = new Dropbox.Dropbox({ accessToken: token });
-
-  try {
-    // Path must start with a forward slash, e.g., '/folder/data.json'
-    const response = await dbx.filesDownload({ path: dropboxPath });
-    
-    let rawText;
-    if (response.result.fileBlob) {
-      // Browser environment
-      rawText = await response.result.fileBlob.text();
-    } else if (response.result.fileBinary) {
-      // Node.js environment
-      rawText = response.result.fileBinary.toString('utf8');
-    }
-
-    const jsonData = JSON.parse(rawText);
-    console.log('Parsed JSON:', jsonData);
-	updateNotes(token, jsonData, dropboxPath);
-  } catch (error) {
-    console.error('Error fetching JSON from Dropbox:', error);
-  }
-}
 	
-async function updateNotes(token, jsondata, dropboxPath){
+async function updateNotes(dbx, jsondata, dropboxPath){
 
     //console.log("updateNotes token: " + token);
-    const dbx = new Dropbox.Dropbox({ accessToken: token });
+   //const dbx = new Dropbox.Dropbox({ accessToken: token });
 
 
 	    // Gather all named inputs into key-value pairs
@@ -144,7 +119,7 @@ async function updateNotes(token, jsondata, dropboxPath){
       // 2. Upload to Dropbox (for files under 150 MB)
       try {
         const response = await dbx.filesUpload({
-          path: '/notes.json',       // Destination path in Dropbox
+          path: dropboxPath,       // Destination path in Dropbox
           contents: jsonString,     // Accepts a string, Blob, or File object
           mode: { '.tag': 'overwrite' } // Use 'add' to avoid overwriting
         });
@@ -157,11 +132,74 @@ async function updateNotes(token, jsondata, dropboxPath){
 }
 
 
-function getTokenAndGetFile(){
+
+async function getJsonFile(token, dropboxPath) {
+	console.log(token);
+	//console.log("purpose", purpose);
+    const dbx = new Dropbox.Dropbox({ accessToken: token });
+  try {
+    // Path must start with a forward slash, e.g., '/folder/data.json'
+    const response = await dbx.filesDownload({ path: dropboxPath });
+    
+    let rawText;
+    if (response.result.fileBlob) {
+      // Browser environment
+      rawText = await response.result.fileBlob.text();
+    } else if (response.result.fileBinary) {
+      // Node.js environment
+      rawText = response.result.fileBinary.toString('utf8');
+    }
+
+    const jsonData = JSON.parse(rawText);
+    console.log('Parsed JSON:', jsonData);
+	updateNotes(dbx, jsonData, dropboxPath);
+
+  } catch (error) {
+    console.error('Error fetching JSON from Dropbox:', error);
+
+  }
+}
+
+function getDropboxAccessToken(refreshToken, clientId, clientSecret) {
+  const xhr = new XMLHttpRequest();
+  const url = "https://api.dropboxapi.com/oauth2/token";
+
+  // Build URL-encoded form parameters
+  const params = new URLSearchParams();
+  params.append("grant_type", "refresh_token");
+  params.append("refresh_token", refreshToken);
+  params.append("client_id", clientId);
+  
+  // Include client_secret if you are not using PKCE (e.g., server-side or private scripts)
+  if (clientSecret) {
+    params.append("client_secret", clientSecret);
+  }
+
+  xhr.open("POST", url, true);
+  xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState === XMLHttpRequest.DONE) {
+      if (xhr.status === 200) {
+        const response = JSON.parse(xhr.responseText);
+        console.log("New Access Token:", response.access_token);
+        console.log("Expires In (seconds):", response.expires_in);
+		dropbox_file_path = "/notes.json";
+		getJsonFile(response.access_token, dropbox_file_path);
+      } else {
+        console.error("Error refreshing token:", xhr.status, xhr.responseText);
+      }
+    }
+  };
+
+  xhr.send(params.toString());
+}
+
+function getDropboxCredentials(){
 	const xhr = new XMLHttpRequest();
 
 	// 1. Configure the request (Method, URL, Async)
-	xhr.open('GET', 'dropbox_token.json', true);
+	xhr.open('GET', 'http://localhost:8000/dropbox_token.json', true);
 
 	// 2. Tell XHR to automatically parse the JSON response
 	xhr.responseType = 'json';
@@ -170,22 +208,33 @@ function getTokenAndGetFile(){
 	xhr.onload = function () {
 	  if (xhr.status >= 200 && xhr.status < 300) {
 		// Success! xhr.response is already a JavaScript object
-		const data = xhr.response["dropbox_token"];
-		//console.log(data);
-		var dropboxPath = "/notes.json";
-		getJsonFile(data, dropboxPath);
+		const dropbox_credentials = xhr.response;
+		console.log(dropbox_credentials);
+		var refreshToken = dropbox_credentials["refresh_token"];
+		var appKey = dropbox_credentials["appKey"];
+		var appSecret = dropbox_credentials["appSecret"];
+		getDropboxAccessToken(refreshToken, appKey, appSecret);
+
+
 
 	  } else {
 		// Server responded with an error status (e.g., 404 or 500)
 		console.error('HTTP Error:', xhr.status, xhr.statusText);
+		checkLocalStorageForActiveTimer(purpose);
 	  }
 	};
 
-	// 4. Handle network-level failures (e.g., offline, CORS issues)
-	xhr.onerror = function () {
-	  console.error('Network request failed.');
-	};
 
+	xhr.onerror = function () {
+	  // xhr.status is 0 when the request fails at the network level
+	  if (xhr.status === 0 && !navigator.onLine) {
+		console.error('Network error: The device appears to be offline.');
+
+	  } else {
+		console.error('Network error: Request failed (could be CORS, DNS, or connection reset).');
+
+	  }
+	};
 	// 5. Send the request
 	xhr.send();
 
@@ -196,10 +245,9 @@ function getTokenAndGetFile(){
 
 
 
-
 form.addEventListener('submit', (event) => {
   event.preventDefault(); // Stops the browser from refreshing the page
 
-  getTokenAndGetFile();
+  getDropboxCredentials();
 });
 </script>
