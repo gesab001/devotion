@@ -242,7 +242,7 @@ async function decryptMessage(password, encryptedBase64) {
     ciphertextWithTag
   );
   var decryptedString = dec.decode(decryptedBuffer).toString();
-  console.log("decryptedString", decryptedString);
+  //console.log("decryptedString", decryptedString);
   
   return decryptedString;
 }
@@ -253,9 +253,9 @@ async function resolveEncryptedCredentials(password, dropbox_credentials){
 
 		var appKey = await decryptMessage(password, dropbox_credentials["appKey"]);
 		var appSecret = await decryptMessage(password, dropbox_credentials["appSecret"]);
-		console.log("decrypted refreshtoken: " + refreshToken);
-		console.log("decrypted appKey: " + appKey);
-		console.log("decrypted appSecret: " + appSecret);		
+		//console.log("decrypted refreshtoken: " + refreshToken);
+		//console.log("decrypted appKey: " + appKey);
+		//console.log("decrypted appSecret: " + appSecret);		
 		getDropboxAccessToken(refreshToken, appKey, appSecret);
 }
 
@@ -311,7 +311,7 @@ form.addEventListener('submit', (event) => {
   event.preventDefault(); // Stops the browser from refreshing the page
   const formData = new FormData(form);
   const data = Object.fromEntries(formData.entries());
-  console.log("password: " + data.password);
+  //console.log("password: " + data.password);
   getDropboxCredentials(data.password);
   
 });
