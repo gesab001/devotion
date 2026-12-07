@@ -3,4 +3,7 @@ sermons/*.mp3
 stretch/*.mp4
 workout/*.mp4
 credentials.json
-decrypted_dropbox_token
+decrypted_dropbox_token.json
+stretch/ipad-videos/*.mp4
+sermons/ipad-videos/*.mp4
+workout/ipad-videos/*.mp4
