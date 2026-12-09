@@ -1,0 +1,29 @@
+<html>
+
+<head>
+<script src="https://apis.google.com/js/platform.js" async defer></script>
+<meta name="google-signin-client_id" content="253023710262-5mdnja4u1njcil5gp366qi8nki2cho05.apps.googleusercontent.com">
+</head>
+<!-- 2. Configure the client and callback -->
+
+<body>
+
+<h1>Sign in </h1>
+
+<!-- 3. Render the Sign in with Google button -->
+<div class="g-signin2" data-onsuccess="onSignIn"></div>
+
+</body>
+
+<script>
+ function onSignIn(googleUser) {
+  var profile = googleUser.getBasicProfile();
+  console.log('ID: ' + profile.getId()); // Do not send to your backend! Use an ID token instead.
+  console.log('Name: ' + profile.getName());
+  console.log('Image URL: ' + profile.getImageUrl());
+  console.log('Email: ' + profile.getEmail()); // This is null if the 'email' scope is not present.
+}
+</script>
+
+
+</html>
