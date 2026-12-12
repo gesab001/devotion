@@ -2,6 +2,8 @@ sermons/*.mp4
 sermons/*.mp3
 stretch/*.mp4
 workout/*.mp4
+sermons/one_sin_is_too_many/*.mp4
+sermons/one_sin_is_too_many/*.mp3
 credentials.json
 decrypted_dropbox_token.json
 stretch/ipad-videos/*.mp4
