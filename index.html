@@ -324,7 +324,7 @@ function addSermon(fileName) {
 
 function loadSermons(totalSermons){
   // Start at 1 since OUTPUT000 is already in your HTML
-  for (let i = 1; i <= totalSermons; i++) {
+  for (let i = 0; i <= totalSermons; i++) {
     // Formats 1 -> "001", 12 -> "012", etc.
     const num = String(i).padStart(3, '0');
     const fileName = `OUTPUT${num}`;
