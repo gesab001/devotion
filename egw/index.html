@@ -54,7 +54,7 @@ function fetchEGWBookList(_topic){
 			
 			showEgwParagraph(bookcode, currentID);
   }
-  xhttp.open("GET", "https://gesab001.github.io/assets/egw/booklist.json");
+  xhttp.open("GET", "https://gesab001.github.io/egw/booklist.json");
   xhttp.send();
   
 }
@@ -62,7 +62,7 @@ function fetchEGWBookList(_topic){
 
 function showEgwParagraph(bookcode, currentID){
 
-    const url = "https://gesab001.github.io/assets/egw/"+bookcode+"/"+"book_"+bookcode+"_id_"+currentID+".json";
+    const url = "https://gesab001.github.io/egw/"+bookcode+"/"+"book_"+bookcode+"_id_"+currentID+".json";
  
 
 	const xhttp = new XMLHttpRequest();
