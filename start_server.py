@@ -1,4 +1,5 @@
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from RangeHTTPServer import RangeRequestHandler
 import argparse
 import json
 from urllib.parse import parse_qs, urlparse
@@ -6,7 +7,7 @@ import os
 import sys
 import html
 
-class RequestHandler(BaseHTTPRequestHandler):
+class RequestHandler(RangeRequestHandler):
     # Handle GET requests
     def do_GET(self):
         print(f"Received GET request on path: {self.path}")
