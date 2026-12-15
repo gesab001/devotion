@@ -73,6 +73,7 @@ div.sticky {
 
 
 <h1>SERMON</h1>
+<button onclick="resetHistory()">RESET</button>
 <div id="sermons" class="grid-container">
 
 </div>
@@ -738,6 +739,21 @@ function checkLocalStorageForActiveTimer(purpose){
 
 
 checkForActiveTimerInDropbox();
+
+
+function resetHistory(){
+	links.forEach(link => {
+		  //console.log(link.href);
+		  const url = new URL(link.href);
+
+		  // Get specific parameter values
+		  const video = url.searchParams.get("video"); // "shoes"
+		  const folder = url.searchParams.get("folder");   
+		 localStorage.setItem(folder+"_"+video+"_finished", 'false');
+		 window.location.reload();
+		 console.log("resetHistory");
+    });
+}
 
   </script>
 
