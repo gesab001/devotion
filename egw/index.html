@@ -22,6 +22,13 @@ Comment:<br>
 </form>
 
 </div>
+
+<h2>Vocabulary</h2>
+
+ <ul id="vocab-list"></ul>
+
+
+</div>
 </body>
 
 </html>
@@ -75,6 +82,22 @@ function showEgwParagraph(bookcode, currentID){
             //console.log("paragraph: " + JSON.stringify(paragraph));
 			document.getElementById("egw_paragraph").innerHTML = word;
 			document.getElementById("egw_paragraph_reference").innerHTML = "(White, E.G, " + bookcode + ", page " + page + ", paragraph " + paragraphN  + ")";
+			var vocabulary = extractVocabulary(word);
+			const listElement = document.getElementById("vocab-list");
+
+			vocabulary.forEach(word => {
+				const li = document.createElement("li");
+				const link = document.createElement("a");
+
+				// Link to Merriam-Webster (or Wiktionary / Dictionary.com)
+				link.href = "https://www.merriam-webster.com/dictionary/"+ word;
+				link.textContent = word;
+				link.target = "_blank"; // Open in new tab
+				link.rel = "noopener noreferrer";
+
+				li.appendChild(link);
+				listElement.appendChild(li);
+			});
 			
     }
     xhttp.open("GET", url);
@@ -315,4 +338,51 @@ form.addEventListener('submit', (event) => {
   getDropboxCredentials(data.password);
   
 });
+
+function extractVocabulary(paragraph) {
+  // 1. Define common words (stop words) to exclude
+  const stopWords = new Set([
+    "a", "an", "the", "and", "or", "but", "is", "are", "was", "were",
+    "in", "on", "at", "to", "for", "with", "by", "about", "of", "from",
+    "as", "into", "like", "through", "after", "over", "between", "out",
+    "against", "during", "without", "before", "under", "around", "among",
+    "it", "its", "they", "them", "their", "he", "him", "his", "she", "her",
+    "we", "us", "our", "you", "your", "i", "me", "my", "this", "that",
+    "these", "those", "be", "been", "being", "have", "has", "had", "do",
+    "does", "did", "will", "would", "shall", "should", "can", "could",
+    "may", "might", "must", "not", "no", "so", "if", "then", "than", "when"
+  ]);
+
+  // 2. Clean text: lowercase, remove punctuation/numbers, and split into words
+  const words = paragraph
+    .toLowerCase()
+    .replace(/[^a-z\s'-]/g, "") // Keeps letters, spaces, apostrophes, and hyphens
+    .split(/\s+/);
+
+  // 3. Filter out empty strings, stop words, and short fragments, then deduplicate
+  const vocabulary = new Set(
+    words.filter(word => {
+      // Clean leading/trailing hyphens or apostrophes (e.g., "'word'" -> "word")
+      const cleanWord = word.replace(/^['-]+|['-]+$/g, "");
+      return cleanWord.length > 2 && !stopWords.has(cleanWord);
+    })
+  );
+
+  // Return as a sorted array
+  return Array.from(vocabulary).sort();
+}
+
+// Example usage:
+//const text = `JavaScript is a versatile programming language used extensively for web development. 
+//It allows developers to implement complex features on web pages, creating interactive and dynamic user experiences.`;
+
+//console.log(extractVocabulary(text));
+/* Output:
+[
+  'allows', 'complex', 'creating', 'developers', 'development',
+  'dynamic', 'experiences', 'extensively', 'features', 'implement',
+  'interactive', 'javascript', 'language', 'pages', 'programming',
+  'used', 'user', 'versatile', 'web'
+]
+*/
 </script>
