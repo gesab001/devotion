@@ -227,9 +227,13 @@ function loadEgw(){
 	xhr.onload = function () {
 	  if (xhr.status >= 200 && xhr.status < 300) {
 		console.log(xhr.response); // Parsed JavaScript object
-		for (var x=0; x<xhr.response["items"].length; x++){
-		     var title = xhr.response["items"][x][0];
-			 var urlString = xhr.response["items"][x][1];
+		var data = xhr.response;
+		data.items.sort((a, b) => a[0].localeCompare(b[0]));
+
+		console.log(data.items);		
+		for (var x=0; x<data["items"].length; x++){
+		     var title = data["items"][x][0];
+			 var urlString = data["items"][x][1];
 			 const url = new URL(urlString);
              const topic = url.searchParams.get('topic');
 			 console.log(title);

@@ -61,6 +61,10 @@
       "http://gesab001.github.io/egw/?topic=debt"
     ],
     [
+      "Desire of Ages",
+      "http://gesab001.github.io/egw/?topic=da"
+    ],
+    [
       "Disease",
       "http://gesab001.github.io/egw/?topic=disease"
     ],
@@ -68,6 +72,10 @@
       "earth",
       "http://gesab001.github.io/egw/?topic=earth"
     ],
+    [
+      "Education",
+      "http://gesab001.github.io/egw/?topic=ed"
+    ],	
     [
       "Evangelism",
       "http://gesab001.github.io/egw/?topic=ev"
@@ -193,8 +201,20 @@
       "http://gesab001.github.io/egw/?topic=gold"
     ],
     [
+      "Great Controversy",
+      "http://gesab001.github.io/egw/?topic=gc"
+    ],	
+    [
       "adultery",
       "http://gesab001.github.io/egw/?topic=adultery"
-    ]		
+    ],
+    [
+      "Patriachs and Prophets",
+      "http://gesab001.github.io/egw/?topic=pp"
+    ],	
+    [
+      "Prophets and Kings",
+      "http://gesab001.github.io/egw/?topic=pk"
+    ]	
   ]
 }
