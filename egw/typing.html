@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TypeRacer Clone</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #1e1e2e;
+      color: #cdd6f4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .game-container {
+      background-color: #313244;
+      width: 100%;
+      max-width: 800px;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #89b4fa;
+    }
+
+    /* Race Track Styling */
+    .track {
+      background-color: #45475a;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 25px;
+      border: 2px solid #585b70;
+    }
+
+    .lane {
+      position: relative;
+      height: 50px;
+      border-bottom: 2px dashed #7f849c;
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .lane:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+
+    .lane-label {
+      position: absolute;
+      left: 10px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #a6adc8;
+      z-index: 1;
+    }
+
+    .car {
+      position: absolute;
+      left: 0%;
+      font-size: 2rem;
+      transform: scaleX(-1); /* Flips emoji to face right */
+      transition: left 0.15s linear;
+      z-index: 2;
+    }
+
+    .finish-line {
+      position: absolute;
+      right: 10px;
+      font-size: 1.5rem;
+    }
+
+    /* Stats Bar */
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 15px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      background: #181825;
+      padding: 12px 20px;
+      border-radius: 8px;
+    }
+
+    /* Prompt Box */
+    .quote-display {
+      background-color: #181825;
+      padding: 20px;
+      border-radius: 8px;
+      font-size: 1.35rem;
+      line-height: 1.6;
+      margin-bottom: 20px;
+      letter-spacing: 0.5px;
+      user-select: none;
+    }
+
+    .correct {
+      color: #a6e3a1;
+    }
+
+    .incorrect {
+      color: #f38ba8;
+      background-color: rgba(243, 139, 168, 0.2);
+      text-decoration: underline;
+    }
+
+    .current {
+      border-left: 2px solid #89b4fa;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      50% { border-color: transparent; }
+    }
+
+    /* Input & Controls */
+    textarea {
+      width: 100%;
+      height: 100px;
+      background-color: #181825;
+      color: #cdd6f4;
+      border: 2px solid #585b70;
+      border-radius: 8px;
+      padding: 15px;
+      font-size: 1.2rem;
+      resize: none;
+      outline: none;
+      margin-bottom: 20px;
+    }
+
+    textarea:focus {
+      border-color: #89b4fa;
+    }
+
+    textarea:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    button {
+      background-color: #89b4fa;
+      color: #11111b;
+      border: none;
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    button:hover {
+      background-color: #b4befe;
+    }
+
+    #status-message {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #f9e2af;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-container">
+    <h1>🏎️ Typing Racer</h1>
+
+    <!-- Race Track -->
+    <div class="track">
+      <div class="lane">
+        <span class="lane-label">YOU</span>
+        <div class="car" id="player-car">🏎️</div>
+        <div class="finish-line">🏁</div>
+      </div>
+      <div class="lane">
+        <span class="lane-label">CPU BOT (55 WPM)</span>
+        <div class="car" id="bot-car">🚓</div>
+        <div class="finish-line">🏁</div>
+      </div>
+    </div>
+
+    <!-- Live Stats -->
+    <div class="stats">
+      <div>WPM: <span id="wpm">0</span></div>
+      <div>Accuracy: <span id="accuracy">100</span>%</div>
+      <div>Time: <span id="timer">0</span>s</div>
+    </div>
+
+    <!-- Text to Type -->
+    <div class="quote-display" id="quote-display"></div>
+
+    <!-- User Input -->
+    <textarea id="quote-input" placeholder="Click 'Start Race' and begin typing here..." disabled></textarea>
+
+    <!-- Controls & Winner Output -->
+    <div class="controls">
+      <button id="start-btn">Start Race</button>
+      <div id="status-message"></div>
+    </div>
+  </div>
+</body>
+  <script>
+    var quotes = [
+      "The quick brown fox jumps over the lazy dog while the sun sets behind the distant mountains.",
+      "Programming is the art of telling another human being what one wants the computer to do.",
+      "Success is not final, failure is not fatal: it is the courage to continue that counts.",
+      "In the middle of difficulty lies opportunity, so keep your fingers on the home row and type fast."
+    ];
+	const params = new URLSearchParams(window.location.search);
+    //console.log("params: " );
+	// Get all values from repeated parameters as an array
+	quotes = [params.get("quote")]; 
+	console.log(quotes); // ["apple", "banana", "cherry"]
+	
+    const quoteDisplay = document.getElementById('quote-display');
+    const quoteInput = document.getElementById('quote-input');
+    const startBtn = document.getElementById('start-btn');
+    const wpmEl = document.getElementById('wpm');
+    const accuracyEl = document.getElementById('accuracy');
+    const timerEl = document.getElementById('timer');
+    const statusMessage = document.getElementById('status-message');
+    const playerCar = document.getElementById('player-car');
+    const botCar = document.getElementById('bot-car');
+
+    let currentQuote = "";
+    let startTime = null;
+    let timerInterval = null;
+    let botInterval = null;
+    let gameActive = false;
+    let totalTyped = 0;
+    let errors = 0;
+
+    // Bot speed configuration (Words Per Minute)
+    const BOT_WPM = 55; 
+
+    function loadNewQuote() {
+      const randomIndex = Math.floor(Math.random() * quotes.length);
+      currentQuote = quotes[randomIndex];
+      quoteDisplay.innerHTML = '';
+
+      // Wrap each character in a span for individual styling
+      currentQuote.split('').forEach((char, index) => {
+        const span = document.createElement('span');
+        span.innerText = char;
+        if (index === 0) span.classList.add('current');
+        quoteDisplay.appendChild(span);
+      });
+    }
+
+    function startGame() {
+      // Reset state
+      clearInterval(timerInterval);
+      clearInterval(botInterval);
+      gameActive = true;
+      totalTyped = 0;
+      errors = 0;
+      startTime = null;
+
+      // Reset UI
+      loadNewQuote();
+      quoteInput.value = '';
+      quoteInput.disabled = false;
+      quoteInput.focus();
+      wpmEl.innerText = '0';
+      accuracyEl.innerText = '100';
+      timerEl.innerText = '0';
+      statusMessage.innerText = 'Go! Type the text above!';
+      startBtn.innerText = 'Restart Race';
+
+      // Reset Car Positions
+      playerCar.style.left = '0%';
+      botCar.style.left = '0%';
+    }
+
+    function startTimers() {
+      startTime = new Date();
+      
+      // 1. Update elapsed time and WPM every second
+      timerInterval = setInterval(() => {
+        const elapsedSeconds = Math.floor((new Date() - startTime) / 1000);
+        timerEl.innerText = elapsedSeconds;
+        updateWPM();
+      }, 500);
+
+      // 2. Move the CPU Bot car based on target WPM
+      // Standard WPM assumes 5 characters per word
+      const totalChars = currentQuote.length;
+      const botCharsPerSecond = (BOT_WPM * 5) / 60;
+      const totalBotTimeSeconds = totalChars / botCharsPerSecond;
+
+      botInterval = setInterval(() => {
+        if (!gameActive) return;
+        const elapsedSeconds = (new Date() - startTime) / 1000;
+        const botProgress = Math.min((elapsedSeconds / totalBotTimeSeconds) * 90, 90); // 90% max keeps car inside track border
+        botCar.style.left = `${botProgress}%`;
+
+        if (elapsedSeconds >= totalBotTimeSeconds) {
+          endGame(false);
+        }
+      }, 100);
+    }
+
+    function updateWPM() {
+      if (!startTime) return;
+      const elapsedMinutes = (new Date() - startTime) / 60000;
+      if (elapsedMinutes === 0) return;
+
+      const correctChars = quoteInput.value.length;
+      const wpm = Math.round((correctChars / 5) / elapsedMinutes);
+      wpmEl.innerText = wpm;
+    }
+
+    function endGame(playerWon) {
+      gameActive = false;
+      clearInterval(timerInterval);
+      clearInterval(botInterval);
+      quoteInput.disabled = true;
+      updateWPM();
+
+      if (playerWon) {
+        playerCar.style.left = '90%';
+        statusMessage.innerText = '🏆 You Won the Race!';
+        statusMessage.style.color = '#a6e3a1';
+      } else {
+        statusMessage.innerText = '🚓 CPU Bot Won! Try again.';
+        statusMessage.style.color = '#f38ba8';
+      }
+    }
+
+    quoteInput.addEventListener('input', () => {
+      if (!gameActive) return;
+      if (!startTime) startTimers();
+
+      const quoteSpans = quoteDisplay.querySelectorAll('span');
+      const typedChars = quoteInput.value.split('');
+      let correctCount = 0;
+      let currentErrors = 0;
+
+      quoteSpans.forEach((span, index) => {
+        const typedChar = typedChars[index];
+        span.classList.remove('current', 'correct', 'incorrect');
+
+        if (typedChar == null) {
+          if (index === typedChars.length) {
+            span.classList.add('current');
+          }
+        } else if (typedChar === span.innerText) {
+          span.classList.add('correct');
+          correctCount++;
+        } else {
+          span.classList.add('incorrect');
+          currentErrors++;
+        }
+      });
+
+      // Calculate Accuracy
+      totalTyped++;
+      if (currentErrors > 0) errors++;
+      const accuracy = Math.max(0, Math.round(((totalTyped - errors) / totalTyped) * 100));
+      accuracyEl.innerText = accuracy;
+
+      // Move Player Car based on correct characters
+	  
+	  const progress = Math.min((correctCount / currentQuote.length) * 90, 90);
+playerCar.style.left = progress + "%";
+updateWPM();
+// Check Win Condition (All characters match exactly)
+if (quoteInput.value === currentQuote) {
+endGame(true);
+}
+});
+startBtn.addEventListener('click', startGame);
+// Load initial quote on page load
+loadNewQuote();
+
+</script>
+
+</html>
