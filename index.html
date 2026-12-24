@@ -73,6 +73,17 @@ div.sticky {
 
 
 <h1>SERMON</h1>
+<form id="sermonTitleForm">
+  <label for="sermonTitle">Pick a sermon:</label>
+  <select id="sermonTitleOptions" name="sermonTitleOptions">
+    <option value="one_sin_is_too_many">One Sin Is Too Many</option>
+    <option value="right_diet_wrong_attitude" selected>Right Diet Wrong Attitude</option>
+    <option value="hawera_medical_evangelism_1" >Hawera Medical Evangelism 1</option>
+
+  </select>
+  <button type="submit">Load</button>
+</form>
+
 <button onclick="resetHistory()">RESET</button>
 <div id="sermons" class="grid-container">
 
@@ -300,12 +311,12 @@ function loadHymns(){
 }
 loadHymns();
 
-function addSermon(fileName) {
+function addSermon(title, fileName) {
   const container = document.getElementById('sermons');
 
   // Create the <a> element
   const link = document.createElement('a');
-  link.href = `player.html?video=${fileName}.mp4&vtt=${fileName}.vtt&folder=sermons`;
+  link.href = `player.html?video=${fileName}.mp4&vtt=${fileName}.vtt&folder=sermons&title=${title}`;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   
@@ -319,7 +330,7 @@ function addSermon(fileName) {
   const column = document.createElement('div');
   column.className = 'column';
   column.style.aspectRatio = '16 / 9';
-  column.style.backgroundImage = `url('sermons/${fileName}.png'), url('https://github.io{fileName}.png')`;
+  column.style.backgroundImage = `url('sermons/${title}/${fileName}.png'), url('https://github.io{fileName}.png')`;
   column.style.backgroundSize = 'cover';
 
   // Assemble and append to the main container
@@ -327,19 +338,59 @@ function addSermon(fileName) {
   container.appendChild(link);
 }
 
-function loadSermons(totalSermons){
+function loadSermons(sermonTitle, totalSermons){
   // Start at 1 since OUTPUT000 is already in your HTML
+  const container = document.getElementById('sermons');
+  container.innerHTML = "";
+
   for (let i = 0; i <= totalSermons; i++) {
     // Formats 1 -> "001", 12 -> "012", etc.
     const num = String(i).padStart(3, '0');
     const fileName = `OUTPUT${num}`;
-	addSermon(fileName);
+	addSermon(sermonTitle, fileName);
 	}
 }
+var sermonTitles = {"one_sin_is_too_many": 50, "right_diet_wrong_attitude": 52, "hawera_medical_evangelism_1": 103};
 
-loadSermons(51);
 
 
+const form = document.getElementById('sermonTitleForm');
+
+function loadDefaultSermons(){
+    const selectElement = document.getElementById('sermonTitleOptions');
+
+    // 3. Get the selected value (e.g., "opt1")
+    const selectedSermonTitle = selectElement.value;
+
+    // Optional: Get the visible text (e.g., "Option 1")
+    const selectedText = selectElement.options[selectElement.selectedIndex].text;
+
+    console.log('selectedSermonTitle:', selectedSermonTitle);
+    console.log('Text:', selectedText);
+	var numberOfVideos = sermonTitles[selectedSermonTitle];
+	loadSermons(selectedSermonTitle, numberOfVideos);
+}
+
+loadDefaultSermons();
+form.addEventListener('submit', function(event) {
+	// Prevent the browser from reloading/navigating away
+	event.preventDefault(); 
+    // 2. Get the select element
+    const selectElement = document.getElementById('sermonTitleOptions');
+
+    // 3. Get the selected value (e.g., "opt1")
+    const selectedSermonTitle = selectElement.value;
+
+    // Optional: Get the visible text (e.g., "Option 1")
+    const selectedText = selectElement.options[selectElement.selectedIndex].text;
+
+    console.log('selectedSermonTitle:', selectedSermonTitle);
+    console.log('Text:', selectedText);
+	var numberOfVideos = sermonTitles[selectedSermonTitle];
+	loadSermons(selectedSermonTitle, numberOfVideos);
+});
+
+  
 async function getJsonFile(token, dropboxPath, purpose) {
 	console.log(token);
 	console.log("purpose", purpose);
@@ -642,10 +693,11 @@ links.forEach(link => {
   // Get specific parameter values
   const video = url.searchParams.get("video"); // "shoes"
   const folder = url.searchParams.get("folder");   
+  const title = url.searchParams.get("title");
   //console.log(video);
   //console.log(folder);  // "blue"
   // Check if already completed on page load
-  if (localStorage.getItem(folder+"_"+video+"_finished") === 'true') {
+  if (localStorage.getItem(folder+"_"+title+"_"+video+"_finished") === 'true') {
 	//console.log('User already finished this video.');
 	if (link.querySelector('div')) {
     link.style.opacity = '0.5'; // Set your desired opacity (0 to 1)
@@ -681,9 +733,10 @@ function updateVideoStatus(event){
 	  // Get specific parameter values
 	  const video = url.searchParams.get("video"); // "shoes"
 	  const folder = url.searchParams.get("folder");   
+	  const title = url.searchParams.get("title");
 	  //console.log(video);
 	  //console.log(folder);  // "blue"
-	  if (event.data.folder==folder && event.data.video==video){
+	  if (event.data.folder==folder && event.data.video==video && event.data.title==title){
            console.log("found match change video status for: " + event.data.folder + " " + event.data.video);
 		   	if (link.querySelector('div')) {
 				link.style.opacity = '0.5'; // Set your desired opacity (0 to 1)
