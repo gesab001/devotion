@@ -30,6 +30,7 @@ Comment:<br>
 <button onclick="WheelOfFortune()">Wheel of Fortune</button>
 <button onclick="Crossword()">Crossword</button>
 <button onclick="Typing()">Typing</button>
+<button onclick="ComprehensionQuiz()">Comprehension Quiz</button>
 
  <ul id="vocab-list"></ul>
 
@@ -170,6 +171,17 @@ function Typing(){
 	console.log("typing");
 	const quote = document.getElementById("egw_paragraph").innerHTML;
 	const url = new URL('typing.html', window.location.href);
+	// Using Repeated Parameters
+	url.searchParams.append("quote", quote);
+	console.log(url.toString()); 
+    window.open(url, "_blank", "popup,width=600,height=400,left=100,top=100");
+
+}
+
+function ComprehensionQuiz(){
+	console.log("ComprehensionQuiz");
+	const quote = document.getElementById("egw_paragraph").innerHTML;
+	const url = new URL('comprehension-quiz.html', window.location.href);
 	// Using Repeated Parameters
 	url.searchParams.append("quote", quote);
 	console.log(url.toString()); 

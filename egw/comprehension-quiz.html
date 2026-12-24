@@ -77,16 +77,29 @@
 
   <h2>Paragraph to Quiz (Groq API)</h2>
   
-  <input type="password" id="apiKey" placeholder="Enter your Groq API Key (gsk_...)">
+  <input hidden type="password" id="apiKey" placeholder="Enter your Groq API Key (gsk_...)">
   <textarea id="paragraph" placeholder="Paste your paragraph here..."></textarea>
-  <button id="generateBtn" onclick="generateQuiz()">Generate 5 Questions</button>
+  <button id="generateBtn" onclick="loadQuiz()">Generate 5 Questions</button>
 
   <div id="status"></div>
   <div id="quizContainer"></div>
 
   <script>
-    async function generateQuiz() {
-      const apiKey = document.getElementById('apiKey').value.trim();
+  
+      var quotes = [
+      "The quick brown fox jumps over the lazy dog while the sun sets behind the distant mountains.",
+      "Programming is the art of telling another human being what one wants the computer to do.",
+      "Success is not final, failure is not fatal: it is the courage to continue that counts.",
+      "In the middle of difficulty lies opportunity, so keep your fingers on the home row and type fast."
+    ];
+	const params = new URLSearchParams(window.location.search);
+    //console.log("params: " );
+	// Get all values from repeated parameters as an array
+	quotes = [params.get("quote")]; 
+	console.log(quotes); // ["apple", "banana", "cherry"]
+	document.getElementById("paragraph").value = quotes;
+    async function generateQuiz(apiKey) {
+      //const apiKey = document.getElementById('apiKey').value.trim();
       const paragraph = document.getElementById('paragraph').value.trim();
       const statusDiv = document.getElementById('status');
       const quizContainer = document.getElementById('quizContainer');
@@ -190,6 +203,122 @@
         container.appendChild(card);
       });
     }
+
+
+async function decryptMessage(password, encryptedBase64) {
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+
+  // 1. Decode Base64 string into a Uint8Array
+  const binaryString = atob(encryptedBase64);
+  const payload = Uint8Array.from(binaryString, (c) => c.charCodeAt(0));
+
+  // 2. Extract salt (first 16 bytes), IV (next 12 bytes), and ciphertext + tag
+  const salt = payload.slice(0, 16);
+  const iv = payload.slice(16, 28);
+  const ciphertextWithTag = payload.slice(28);
+
+  // 3. Import the raw password into Web Crypto
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+
+  // 4. Derive the exact same 256-bit AES-GCM key
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: salt,
+      iterations: 600000,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
+
+  // 5. Decrypt and verify authenticity
+  const decryptedBuffer = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: iv },
+    key,
+    ciphertextWithTag
+  );
+  var decryptedString = dec.decode(decryptedBuffer).toString();
+  //console.log("decryptedString", decryptedString);
+  
+  return decryptedString;
+}
+
+
+async function resolveEncryptedCredentials(password, dropbox_credentials){
+		var refreshToken = await decryptMessage(password, dropbox_credentials["refresh_token"]);
+
+		var apiKey = await decryptMessage(password, dropbox_credentials["apiKey"]);
+		generateQuiz(apiKey);
+		//console.log("decrypted refreshtoken: " + refreshToken);
+		//console.log("decrypted appKey: " + appKey);
+		//console.log("decrypted appSecret: " + appSecret);		
+
+}
+
+function getDropboxCredentials(password){
+	const xhr = new XMLHttpRequest();
+
+	// 1. Configure the request (Method, URL, Async)
+	xhr.open('GET', '../groq_token.json', true);
+
+	// 2. Tell XHR to automatically parse the JSON response
+	xhr.responseType = 'json';
+
+	// 3. Define what happens when the request completes
+	xhr.onload = function () {
+	  if (xhr.status >= 200 && xhr.status < 300) {
+		// Success! xhr.response is already a JavaScript object
+		const dropbox_credentials = xhr.response;
+		console.log(dropbox_credentials);
+		resolveEncryptedCredentials(password, dropbox_credentials);
+
+
+
+
+	  } else {
+		// Server responded with an error status (e.g., 404 or 500)
+		console.error('HTTP Error:', xhr.status, xhr.statusText);
+		//checkLocalStorageForActiveTimer(purpose);
+	  }
+	};
+
+
+	xhr.onerror = function () {
+	  // xhr.status is 0 when the request fails at the network level
+	  if (xhr.status === 0 && !navigator.onLine) {
+		console.error('Network error: The device appears to be offline.');
+
+	  } else {
+		console.error('Network error: Request failed (could be CORS, DNS, or connection reset).');
+
+	  }
+	};
+	// 5. Send the request
+	xhr.send();
+
+}
+
+function loadQuiz(){
+    const password = prompt("Password", "Password");
+
+	if (password !== null && password.trim() !== "") {
+	  //console.log(`Hello, ${name}!`);
+	  getDropboxCredentials(password);
+	} else {
+	  console.log("User canceled or left it blank.");
+	}
+}
+
   </script>
 </body>
 </html>
