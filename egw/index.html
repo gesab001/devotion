@@ -26,6 +26,8 @@ Comment:<br>
 <h2>Vocabulary</h2>
 <button onclick="LoadVocabQuiz()">Vocabulary Quiz</button>
 <button onclick="LoadSpellingQuiz()">Spelling Quiz</button>
+<button onclick="WordSearch()">Word Search</button>
+<button onclick="WheelOfFortune()">Wheel of Fortune</button>
 
  <ul id="vocab-list"></ul>
 
@@ -122,6 +124,28 @@ function LoadSpellingQuiz(){
 	console.log("vocab quiz");
 	const words = vocabulary;
 	const url = new URL('spelling-quiz.html', window.location.href);
+	// Using Repeated Parameters
+	words.forEach(word => url.searchParams.append("word", word));
+	console.log(url.toString()); 
+    window.open(url, "_blank", "popup,width=600,height=400,left=100,top=100");
+
+}
+
+function WordSearch(){
+	console.log("vocab quiz");
+	const words = vocabulary;
+	const url = new URL('wordsearch.html', window.location.href);
+	// Using Repeated Parameters
+	words.forEach(word => url.searchParams.append("word", word));
+	console.log(url.toString()); 
+    window.open(url, "_blank", "popup,width=600,height=400,left=100,top=100");
+
+}
+
+function WheelOfFortune(){
+	console.log("vocab quiz");
+	const words = vocabulary;
+	const url = new URL('wheel-of-fortune.html', window.location.href);
 	// Using Repeated Parameters
 	words.forEach(word => url.searchParams.append("word", word));
 	console.log(url.toString()); 

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Word Search Generator</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      display: flex;
+      gap: 30px;
+      padding: 20px;
+      user-select: none;
+    }
+    #grid {
+      display: grid;
+      gap: 2px;
+      background: #ccc;
+      border: 2px solid #333;
+    }
+    .cell {
+      width: 36px;
+      height: 36px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .cell.selected { background: #ffe066; }
+    .cell.found { background: #8ce99a; }
+    #word-list { list-style: none; padding: 0; font-size: 18px; }
+    #word-list li { margin-bottom: 8px; }
+    #word-list li.found { text-decoration: line-through; color: #888; }
+  </style>
+</head>
+<body>
+
+  <div id="grid"></div>
+  <div>
+    <h3>Words to Find</h3>
+    <ul id="word-list"></ul>
+  </div>
+
+  <script>
+	const params = new URLSearchParams(window.location.search);
+    //console.log("params: " );
+	// Get all values from repeated parameters as an array
+	const wordsParam = params.getAll("word"); 
+	var words = wordsParam.map(wordsParam => wordsParam.toUpperCase());
+	console.log(words); // ["apple", "banana", "cherry"]  
+    //words = ["JAVASCRIPT", "HTML", "CSS", "BROWSER", "CODING", "PUZZLE", "GRID"];
+    const gridSize = 24;
+    const grid = Array.from({ length: gridSize }, () => Array(gridSize).fill(""));
+    const directions = [
+      [0, 1],   // Horizontal
+      [1, 0],   // Vertical
+      [1, 1],   // Diagonal down-right
+      [-1, 1]   // Diagonal up-right
+    ];
+
+    // 1. Place words into the grid
+    function placeWords() {
+      // Sort longest words first for better placement success
+      const sortedWords = [...words].sort((a, b) => b.length - a.length);
+
+      for (const word of sortedWords) {
+        let placed = false;
+        let attempts = 0;
+
+        while (!placed && attempts < 100) {
+          attempts++;
+          const [dr, dc] = directions[Math.floor(Math.random() * directions.length)];
+          const startR = Math.floor(Math.random() * gridSize);
+          const startC = Math.floor(Math.random() * gridSize);
+
+          const endR = startR + dr * (word.length - 1);
+          const endC = startC + dc * (word.length - 1);
+
+          // Check boundaries
+          if (endR < 0 || endR >= gridSize || endC < 0 || endC >= gridSize) continue;
+
+          // Check for conflicts (allow overlapping matching letters)
+          let canPlace = true;
+          for (let i = 0; i < word.length; i++) {
+            const cell = grid[startR + dr * i][startC + dc * i];
+            if (cell !== "" && cell !== word[i]) {
+              canPlace = false;
+              break;
+            }
+          }
+
+          // Write word to grid
+          if (canPlace) {
+            for (let i = 0; i < word.length; i++) {
+              grid[startR + dr * i][startC + dc * i] = word[i];
+            }
+            placed = true;
+          }
+        }
+      }
+    }
+
+    // 2. Fill empty cells with random letters
+    function fillEmptyCells() {
+      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          if (grid[r][c] === "") {
+            grid[r][c] = alphabet[Math.floor(Math.random() * alphabet.length)];
+          }
+        }
+      }
+    }
+
+    // 3. Render HTML Grid and Word List
+    const gridEl = document.getElementById("grid");
+    const wordListEl = document.getElementById("word-list");
+    gridEl.style.gridTemplateColumns = `repeat(${gridSize}, 36px)`;
+
+    let isDragging = false;
+    let startCell = null;
+    let selectedCells = [];
+
+    function render() {
+      placeWords();
+      fillEmptyCells();
+
+      words.forEach(word => {
+        const li = document.createElement("li");
+        li.textContent = word;
+        li.id = `word-${word}`;
+        wordListEl.appendChild(li);
+      });
+
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          cell.textContent = grid[r][c];
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+
+          cell.addEventListener("mousedown", () => {
+            isDragging = true;
+            startCell = { r, c };
+            highlightLine(startCell, startCell);
+          });
+
+          cell.addEventListener("mouseenter", () => {
+            if (isDragging) highlightLine(startCell, { r, c });
+          });
+
+          gridEl.appendChild(cell);
+        }
+      }
+    }
+
+    // 4. Handle straight-line drag selection
+    function highlightLine(start, end) {
+      document.querySelectorAll(".cell.selected").forEach(el => el.classList.remove("selected"));
+      selectedCells = [];
+
+      const dr = end.r - start.r;
+      const dc = end.c - start.c;
+
+      // Only allow horizontal, vertical, or exact 45-degree diagonal lines
+      if (dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc)) {
+        const steps = Math.max(Math.abs(dr), Math.abs(dc));
+        const stepR = dr === 0 ? 0 : dr / steps;
+        const stepC = dc === 0 ? 0 : dc / steps;
+
+        for (let i = 0; i <= steps; i++) {
+          const r = start.r + stepR * i;
+          const c = start.c + stepC * i;
+          const cellEl = document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+          cellEl.classList.add("selected");
+          selectedCells.push(cellEl);
+        }
+      }
+    }
+
+    // 5. Check if selected letters match a word on mouse release
+    window.addEventListener("mouseup", () => {
+      if (!isDragging) return;
+      isDragging = false;
+
+      const selectedWord = selectedCells.map(el => el.textContent).join("");
+      const reversedWord = selectedWord.split("").reverse().join("");
+      const matchedWord = words.find(w => w === selectedWord || w === reversedWord);
+
+      if (matchedWord) {
+        selectedCells.forEach(el => el.classList.add("found"));
+        document.getElementById(`word-${matchedWord}`).classList.add("found");
+      }
+
+      document.querySelectorAll(".cell.selected").forEach(el => el.classList.remove("selected"));
+      selectedCells = [];
+    });
+
+    render();
+  </script>
+</body>
+</html>

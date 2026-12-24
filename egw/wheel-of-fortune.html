@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wheel of Fortune</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #1a1a2e;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      margin: 0;
+    }
+
+    h1 {
+      color: #f39c12;
+      margin-bottom: 10px;
+    }
+
+    .game-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 40px;
+      max-width: 1000px;
+      margin-top: 20px;
+    }
+
+    /* Wheel Styling */
+    .wheel-section {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .pointer {
+      width: 0;
+      height: 0;
+      border-left: 15px solid transparent;
+      border-right: 15px solid transparent;
+      border-top: 30px solid #e74c3c;
+      position: absolute;
+      top: -15px;
+      z-index: 10;
+    }
+
+    canvas {
+      border-radius: 50%;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+      transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+    }
+
+    /* Board & Controls */
+    .board-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-width: 320px;
+    }
+
+    .score-board {
+      font-size: 1.5rem;
+      margin-bottom: 15px;
+      background: #16213e;
+      padding: 10px 25px;
+      border-radius: 8px;
+      border: 2px solid #0f3460;
+    }
+
+    .word-display {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 20px 0;
+      min-height: 60px;
+    }
+
+    .letter-box {
+      width: 40px;
+      height: 50px;
+      background-color: #fff;
+      color: #1a1a2e;
+      font-size: 2rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    }
+
+    .letter-box.space {
+      background-color: transparent;
+      box-shadow: none;
+      width: 20px;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 10px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background-color: #f39c12;
+      color: #1a1a2e;
+      transition: background 0.2s;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: #e67e22;
+    }
+
+    button:disabled {
+      background-color: #7f8c8d;
+      cursor: not-allowed;
+    }
+
+    .btn-solve {
+      background-color: #2ecc71;
+    }
+
+    .btn-solve:hover:not(:disabled) {
+      background-color: #27ae60;
+    }
+
+    .btn-new {
+      background-color: #3498db;
+      color: white;
+    }
+
+    .btn-new:hover {
+      background-color: #2980b9;
+    }
+
+    #status-message {
+      margin-top: 15px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      min-height: 25px;
+      color: #f1c40f;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>WHEEL OF FORTUNE</h1>
+
+  <div class="game-container">
+    <!-- Wheel Section -->
+    <div class="wheel-section">
+      <div class="pointer"></div>
+      <canvas id="wheel" width="350" height="350"></canvas>
+      <br>
+      <button id="spin-btn">SPIN WHEEL</button>
+    </div>
+
+    <!-- Board & Controls Section -->
+    <div class="board-section">
+      <div class="score-board">Score: $<span id="score">0</span></div>
+      
+      <div class="word-display" id="word-display"></div>
+
+      <div id="status-message">Spin the wheel to start!</div>
+
+      <div class="controls">
+        <!-- Guess Letter -->
+        <div class="input-group">
+          <input type="text" id="letter-input" maxlength="1" placeholder="Letter" disabled>
+          <button id="guess-btn" disabled>Guess Letter</button>
+        </div>
+
+        <!-- Solve Puzzle -->
+        <div class="input-group">
+          <input type="text" id="solve-input" placeholder="Solve the full phrase...">
+          <button id="solve-btn" class="btn-solve">Solve</button>
+        </div>
+
+        <button id="new-game-btn" class="btn-new">New Word</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. Word List & Wheel Segments
+    /*
+	const wordList = [
+      "JAVASCRIPT DEVELOPER",
+      "WHEEL OF FORTUNE",
+      "CODING IS FUN",
+      "WEB DESIGN",
+      "ARTIFICIAL INTELLIGENCE",
+      "OPEN SOURCE SOFTWARE"
+    ];
+	*/
+	const params = new URLSearchParams(window.location.search);
+    //console.log("params: " );
+	// Get all values from repeated parameters as an array
+	const wordsParam = params.getAll("word"); 
+	var wordList = wordsParam.map(wordsParam => wordsParam.toUpperCase());
+    const segments = [
+      { label: "$500", value: 500, color: "#e74c3c" },
+      { label: "$200", value: 200, color: "#3498db" },
+      { label: "$800", value: 800, color: "#2ecc71" },
+      { label: "BANKRUPT", value: "BANKRUPT", color: "#2c3e50" },
+      { label: "$400", value: 400, color: "#9b59b6" },
+      { label: "$1000", value: 1000, color: "#f1c40f" },
+      { label: "$300", value: 300, color: "#e67e22" },
+      { label: "LOSE TURN", value: "LOSE", color: "#95a5a6" }
+    ];
+
+    // 2. Game State
+    let currentWord = "";
+    let guessedLetters = new Set();
+    let score = 0;
+    let currentSpinValue = 0;
+    let currentRotation = 0;
+    let canGuess = false;
+
+    // 3. DOM Elements
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const spinBtn = document.getElementById("spin-btn");
+    const letterInput = document.getElementById("letter-input");
+    const guessBtn = document.getElementById("guess-btn");
+    const solveInput = document.getElementById("solve-input");
+    const solveBtn = document.getElementById("solve-btn");
+    const newGameBtn = document.getElementById("new-game-btn");
+    const wordDisplay = document.getElementById("word-display");
+    const scoreDisplay = document.getElementById("score");
+    const statusMessage = document.getElementById("status-message");
+
+    // 4. Draw the Wheel
+    function drawWheel() {
+      const numSegments = segments.length;
+      const arcSize = (2 * Math.PI) / numSegments;
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+      const radius = centerX;
+
+      for (let i = 0; i < numSegments; i++) {
+        const angle = i * arcSize;
+        ctx.beginPath();
+        ctx.fillStyle = segments[i].color;
+        ctx.moveTo(centerX, centerY);
+        ctx.arc(centerX, centerY, radius, angle, angle + arcSize);
+        ctx.fill();
+        ctx.stroke();
+
+        // Draw Text
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate(angle + arcSize / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 16px sans-serif";
+        ctx.fillText(segments[i].label, radius - 15, 5);
+        ctx.restore();
+      }
+    }
+
+    // 5. Initialize / Reset Game
+    function initGame() {
+      currentWord = wordList[Math.floor(Math.random() * wordList.length)];
+      guessedLetters.clear();
+      score = 0;
+      canGuess = false;
+      updateScore(0);
+      renderBoard();
+      toggleGuessControls(false);
+      spinBtn.disabled = false;
+      solveInput.value = "";
+      statusMessage.textContent = "Spin the wheel to start!";
+    }
+
+    // 6. Render Word Board
+    function renderBoard(revealAll = false) {
+      wordDisplay.innerHTML = "";
+      for (let char of currentWord) {
+        const box = document.createElement("div");
+        if (char === " ") {
+          box.className = "letter-box space";
+        } else {
+          box.className = "letter-box";
+          if (revealAll || guessedLetters.has(char)) {
+            box.textContent = char;
+          }
+        }
+        wordDisplay.appendChild(box);
+      }
+    }
+
+    function updateScore(newScore) {
+      score = newScore;
+      scoreDisplay.textContent = score;
+    }
+
+    function toggleGuessControls(enable) {
+      canGuess = enable;
+      letterInput.disabled = !enable;
+      guessBtn.disabled = !enable;
+      if (enable) letterInput.focus();
+    }
+
+    // 7. Spin Wheel Logic
+    spinBtn.addEventListener("click", () => {
+      spinBtn.disabled = true;
+      toggleGuessControls(false);
+      statusMessage.textContent = "Spinning...";
+
+      const extraSpins = Math.floor(Math.random() * 5 + 5) * 360;
+      const randomDegree = Math.floor(Math.random() * 360);
+      currentRotation += extraSpins + randomDegree;
+      
+      canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+      setTimeout(() => {
+        // Calculate landed segment (pointer is at top = 270 degrees)
+        const actualDeg = currentRotation % 360;
+        const segmentAngle = 360 / segments.length;
+        const index = Math.floor(((360 - actualDeg + 270) % 360) / segmentAngle);
+        const landed = segments[index];
+
+        if (landed.value === "BANKRUPT") {
+          updateScore(0);
+          statusMessage.textContent = "BANKRUPT! You lost your cash. Spin again.";
+          spinBtn.disabled = false;
+        } else if (landed.value === "LOSE") {
+          statusMessage.textContent = "LOSE A TURN! Spin again.";
+          spinBtn.disabled = false;
+        } else {
+          currentSpinValue = landed.value;
+          statusMessage.textContent = `Landed on ${landed.label}! Guess a letter.`;
+          toggleGuessControls(true);
+        }
+      }, 4000); // Matches CSS transition duration
+    });
+
+    // 8. Guess Letter Logic
+    function handleGuess() {
+      const letter = letterInput.value.toUpperCase().trim();
+      letterInput.value = "";
+
+      if (!letter || !/^[A-Z]$/.test(letter)) {
+        statusMessage.textContent = "Please enter a valid single letter.";
+        return;
+      }
+
+      if (guessedLetters.has(letter)) {
+
+statusMessage.textContent = "You already guessed '"+letter+"'! Spin again.";
+toggleGuessControls(false);
+spinBtn.disabled = false;
+return;
+}
+guessedLetters.add(letter);
+toggleGuessControls(false);
+spinBtn.disabled = false;
+// Count occurrences
+let count = 0;
+for (let char of currentWord) {
+if (char === letter) count++;
+}
+if (count > 0) {
+const earned = count * currentSpinValue;
+updateScore(score + earned);
+renderBoard();
+statusMessage.textContent = "Found " + count +  " " + letter + "(s)! You won $$" + earned + ". Spin or Solve!";
+checkWinCondition();
+} else {
+statusMessage.textContent = "Sorry, no " +letter + ". Spin again!";
+}
+}
+guessBtn.addEventListener("click", handleGuess);
+letterInput.addEventListener("keyup", (e) => {
+if (e.key === "Enter") handleGuess();
+});
+// 9. Solve Puzzle Logic
+function handleSolve() {
+const attempt = solveInput.value.toUpperCase().trim();
+if (!attempt) return;
+if (attempt === currentWord) {
+renderBoard(true);
+statusMessage.textContent = "CORRECT! You solved it and won $$" + score + "!";
+spinBtn.disabled = true;
+toggleGuessControls(false);
+} else {
+statusMessage.textContent = "❌ "+attempt+" is incorrect! Keep playing.";
+solveInput.value = "";
+}
+}
+solveBtn.addEventListener("click", handleSolve);
+solveInput.addEventListener("keyup", (e) => {
+if (e.key === "Enter") handleSolve();
+});
+// 10. Check if all letters revealed via guessing
+function checkWinCondition() {
+const allRevealed = [...currentWord].every(
+char => char === " " || guessedLetters.has(char)
+);
+if (allRevealed) {
+statusMessage.textContent = "🎉 YOU WON! Final Score: $$"+score;
+spinBtn.disabled = true;
+toggleGuessControls(false);
+}
+}
+newGameBtn.addEventListener("click", initGame);
+// Start
+drawWheel();
+initGame();
+</script>
