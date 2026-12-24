@@ -1,8 +1,8 @@
 movies/*
 sermons/*.mp4
 sermons/*.mp3
-stretch/*.mp4
-workout/*.mp4
+exercise/stretch/*.mp4
+exercise/workout/*.mp4
 sermons/one_sin_is_too_many/*.mp4
 sermons/one_sin_is_too_many/*.mp3
 sermons/right_diet_wrong_attitude/*.mp4

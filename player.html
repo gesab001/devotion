@@ -55,7 +55,7 @@
 	  player.addEventListener('ended', () => {
 		localStorage.setItem(folder+"_"+title+"_"+params.get("video")+"_finished", 'true');
 		console.log('Video finished! Progress saved.');
-		channel.postMessage({ status: 'finished', folder: folder, video: params.get("video") });
+		channel.postMessage({ status: 'finished', title: title, folder: folder, video: params.get("video") });
 	  });
 
 	
