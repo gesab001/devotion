@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Spelling Quiz</title>
+  <style>
+    body { font-family: sans-serif; max-width: 400px; margin: 50px auto; text-align: center; }
+    input, button { padding: 10px; font-size: 16px; margin: 5px; }
+    #feedback { font-weight: bold; margin-top: 15px; }
+  </style>
+</head>
+<body>
+
+  <h2>Spelling Quiz</h2>
+  <p id="progress">Word 1 of 5</p>
+  
+  <button id="speakBtn">🔊 Hear Word</button>
+  <br>
+  <input type="text" id="userInput" placeholder="Type the word here..." autocomplete="off">
+  <button id="submitBtn">Check</button>
+  
+  <p id="feedback"></p>
+
+  <script>
+    // 1. Your list of spelling words
+	   // 1. Define your target vocabulary list
+	const params = new URLSearchParams(window.location.search);
+    //console.log("params: " );
+	// Get all values from repeated parameters as an array
+	const words = params.getAll("word"); 
+	console.log(words); // ["apple", "banana", "cherry"]
+	
+    //const words = ["accommodate", "definitely", "necessary", "rhythm", "separate"];
+    
+    let currentIndex = 0;
+    let score = 0;
+
+    const progressEl = document.getElementById("progress");
+    const speakBtn = document.getElementById("speakBtn");
+    const userInput = document.getElementById("userInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const feedbackEl = document.getElementById("feedback");
+
+    // 2. Function to pronounce the current word
+    function speakWord() {
+      const utterance = new SpeechSynthesisUtterance(words[currentIndex]);
+      utterance.rate = 0.85; // Slightly slower for clarity
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // 3. Function to check the user's spelling
+    function checkSpelling() {
+      const guess = userInput.value.trim().toLowerCase();
+      const actual = words[currentIndex].toLowerCase();
+
+      if (!guess) return;
+
+      if (guess === actual) {
+        score++;
+        feedbackEl.style.color = "green";
+        feedbackEl.textContent = "✅ Correct!";
+      } else {
+        feedbackEl.style.color = "red";
+        feedbackEl.textContent = `❌ Incorrect. The spelling is: ${words[currentIndex]}`;
+      }
+
+      currentIndex++;
+
+      // Move to the next word or finish the quiz
+      if (currentIndex < words.length) {
+        progressEl.textContent = `Word ${currentIndex + 1} of ${words.length}`;
+        userInput.value = "";
+        userInput.focus();
+        setTimeout(speakWord, 1000); // Speak next word after 1 second
+      } else {
+        endQuiz();
+      }
+    }
+
+    // 4. End of quiz state
+    function endQuiz() {
+      progressEl.textContent = "Quiz Complete!";
+      userInput.disabled = true;
+      submitBtn.disabled = true;
+      speakBtn.disabled = true;
+      feedbackEl.style.color = "black";
+      feedbackEl.textContent += ` | Final Score: ${score} / ${words.length}`;
+    }
+
+    // Event Listeners
+    speakBtn.addEventListener("click", speakWord);
+    submitBtn.addEventListener("click", checkSpelling);
+    userInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") checkSpelling();
+    });
+  </script>
+
+</body>
+</html>

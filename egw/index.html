@@ -24,6 +24,8 @@ Comment:<br>
 </div>
 
 <h2>Vocabulary</h2>
+<button onclick="LoadVocabQuiz()">Vocabulary Quiz</button>
+<button onclick="LoadSpellingQuiz()">Spelling Quiz</button>
 
  <ul id="vocab-list"></ul>
 
@@ -66,7 +68,7 @@ function fetchEGWBookList(_topic){
   
 }
 
-
+var vocabulary = [];
 function showEgwParagraph(bookcode, currentID){
 
     const url = "https://gesab001.github.io/egw/"+bookcode+"/"+"book_"+bookcode+"_id_"+currentID+".json";
@@ -82,7 +84,7 @@ function showEgwParagraph(bookcode, currentID){
             //console.log("paragraph: " + JSON.stringify(paragraph));
 			document.getElementById("egw_paragraph").innerHTML = word;
 			document.getElementById("egw_paragraph_reference").innerHTML = "(White, E.G, " + bookcode + ", page " + page + ", paragraph " + paragraphN  + ")";
-			var vocabulary = extractVocabulary(word);
+			vocabulary = extractVocabulary(word);
 			const listElement = document.getElementById("vocab-list");
 
 			vocabulary.forEach(word => {
@@ -102,6 +104,28 @@ function showEgwParagraph(bookcode, currentID){
     }
     xhttp.open("GET", url);
     xhttp.send();	
+
+}
+
+function LoadVocabQuiz(){
+	console.log("vocab quiz");
+	const words = vocabulary;
+	const url = new URL('vocabulary-quiz.html', window.location.href);
+	// Using Repeated Parameters
+	words.forEach(word => url.searchParams.append("word", word));
+	console.log(url.toString()); 
+    window.open(url, "_blank", "popup,width=600,height=400,left=100,top=100");
+
+}
+
+function LoadSpellingQuiz(){
+	console.log("vocab quiz");
+	const words = vocabulary;
+	const url = new URL('spelling-quiz.html', window.location.href);
+	// Using Repeated Parameters
+	words.forEach(word => url.searchParams.append("word", word));
+	console.log(url.toString()); 
+    window.open(url, "_blank", "popup,width=600,height=400,left=100,top=100");
 
 }
 
