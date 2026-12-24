@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Auto-Crossword Generator</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    .controls { display: flex; gap: 1rem; margin-bottom: 1.5rem; align-items: flex-start; }
+    textarea { width: 250px; height: 150px; padding: 0.5rem; font-family: inherit; }
+    button { padding: 0.6rem 1.2rem; font-size: 1rem; cursor: pointer; background: #0066cc; color: white; border: none; border-radius: 4px; }
+    button:disabled { background: #999; cursor: not-allowed; }
+    .status { font-size: 0.9rem; color: #555; margin-top: 0.5rem; }
+    .workspace { display: flex; gap: 2rem; flex-wrap: wrap; }
+    table { border-collapse: collapse; background: #111; border: 2px solid #111; }
+    td { width: 34px; height: 34px; border: 1px solid #333; position: relative; padding: 0; background: #111; }
+    td.active { background: #fff; }
+    td span.num { position: absolute; top: 1px; left: 2px; font-size: 10px; font-weight: bold; pointer-events: none; color: #333; }
+    td input { width: 100%; height: 100%; border: none; text-align: center; font-size: 18px; font-weight: bold; text-transform: uppercase; background: transparent; outline: none; padding: 0; }
+    td input:focus { background: #e6f2ff; }
+    td input.correct { background: #d4edda; color: #155724; }
+    td input.wrong { background: #f8d7da; color: #721c24; }
+    .clues { flex: 1; min-width: 280px; display: flex; gap: 1.5rem; }
+    .clue-col { flex: 1; }
+    .clue-col h3 { margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 0.3rem; }
+    .clue-col ul { list-style: none; padding: 0; font-size: 0.9rem; line-height: 1.4; }
+    .clue-col li { margin-bottom: 0.6rem; }
+  </style>
+</head>
+<body>
+
+  <h2>Crossword Generator</h2>
+  <div class="controls">
+    <div>
+      <label hidden for="wordlist"><strong>Word List</strong> (one per line):</label><br>
+      <textarea hidden id="wordlist">JAVASCRIPT
+BROWSER
+xyznotaword123
+FUNCTION
+VARIABLE
+ELEMENT
+qwertyuiop
+OBJECT
+NETWORK</textarea>
+    </div>
+    <div>
+      <button id="generateBtn">Generate Crossword</button>
+      <button id="checkBtn" style="background:#28a745; display:none;">Check Answers</button>
+      <div id="status" class="status">Ready.</div>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div id="gridContainer"></div>
+    <div class="clues" id="cluesContainer" style="display:none;">
+      <div class="clue-col">
+        <h3>Across</h3>
+        <ul id="acrossClues"></ul>
+      </div>
+      <div class="clue-col">
+        <h3>Down</h3>
+        <ul id="downClues"></ul>
+      </div>
+    </div>
+  </div>
+</body>
+<script>
+const GRID_SIZE = 20;
+
+// 1. Fetch definitions and exclude words without a valid entry
+async function filterValidWords(rawWords) {
+  const uniqueWords = [...new Set(
+    rawWords.map(w => w.trim().toUpperCase()).filter(w => /^[A-Z]{2,}$/.test(w))
+  )];
+
+  const validEntries = [];
+  for (const word of uniqueWords) {
+    try {
+      const res = await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+word.toLowerCase());
+      if (!res.ok) continue; // Excludes 404 (no definition found)
+      const data = await res.json();
+      const definition = data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition;
+      if (definition) {
+        // Mask the target word if it appears inside its own definition
+        const cleanClue = definition.replace(new RegExp(word, 'gi'), '_____');
+        validEntries.push({ word, clue: cleanClue });
+      }
+    } catch (err) {
+      console.warn(`Skipped ${word}:`, err);
+    }
+  }
+  return validEntries;
+}
+
+// 2. Crossword layout engine (greedy intersection placement)
+function buildCrossword(entries) {
+  // Sort longest words first for better intersections
+  const sorted = [...entries].sort((a, b) => b.word.length - a.word.length);
+  const grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+  const placed = [];
+
+  function canPlace(word, row, col, dir) {
+    if (dir === 'across') {
+      if (col < 0 || col + word.length > GRID_SIZE || row < 0 || row >= GRID_SIZE) return false;
+      if (col > 0 && grid[row][col - 1] !== null) return false;
+      if (col + word.length < GRID_SIZE && grid[row][col + word.length] !== null) return false;
+
+      let intersections = 0;
+      for (let i = 0; i < word.length; i++) {
+        const cell = grid[row][col + i];
+        if (cell !== null) {
+          if (cell !== word[i]) return false;
+          intersections++;
+        } else {
+          // Ensure parallel words don't touch directly
+          if (row > 0 && grid[row - 1][col + i] !== null) return false;
+          if (row < GRID_SIZE - 1 && grid[row + 1][col + i] !== null) return false;
+        }
+      }
+      return placed.length === 0 || intersections > 0;
+    } else {
+      if (row < 0 || row + word.length > GRID_SIZE || col < 0 || col >= GRID_SIZE) return false;
+      if (row > 0 && grid[row - 1][col] !== null) return false;
+      if (row + word.length < GRID_SIZE && grid[row + word.length][col] !== null) return false;
+
+      let intersections = 0;
+      for (let i = 0; i < word.length; i++) {
+        const cell = grid[row + i][col];
+        if (cell !== null) {
+          if (cell !== word[i]) return false;
+          intersections++;
+        } else {
+          if (col > 0 && grid[row + i][col - 1] !== null) return false;
+          if (col < GRID_SIZE - 1 && grid[row + i][col + 1] !== null) return false;
+        }
+      }
+      return placed.length === 0 || intersections > 0;
+    }
+  }
+
+  function placeWord(entry, row, col, dir) {
+    for (let i = 0; i < entry.word.length; i++) {
+      if (dir === 'across') grid[row][col + i] = entry.word[i];
+      else grid[row + i][col] = entry.word[i];
+    }
+    placed.push({ ...entry, row, col, dir });
+  }
+
+  // Place first word in the center
+  if (sorted.length > 0) {
+    const first = sorted[0];
+    const startCol = Math.floor((GRID_SIZE - first.word.length) / 2);
+    placeWord(first, Math.floor(GRID_SIZE / 2), startCol, 'across');
+  }
+
+  // Attempt to intersect remaining words
+  for (let w = 1; w < sorted.length; w++) {
+    const current = sorted[w];
+    let isPlaced = false;
+
+    for (let r = 0; r < GRID_SIZE && !isPlaced; r++) {
+      for (let c = 0; c < GRID_SIZE && !isPlaced; c++) {
+        const gridChar = grid[r][c];
+        if (!gridChar) continue;
+
+        for (let i = 0; i < current.word.length; i++) {
+          if (current.word[i] === gridChar) {
+            if (canPlace(current.word, r, c - i, 'across')) {
+              placeWord(current, r, c - i, 'across');
+              isPlaced = true;
+              break;
+            }
+            if (canPlace(current.word, r - i, c, 'down')) {
+              placeWord(current, r - i, c, 'down');
+              isPlaced = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return { grid, placed };
+}
+
+// 3. Render trimmed grid and numbered clues
+function renderCrossword({ grid, placed }) {
+  const gridContainer = document.getElementById('gridContainer');
+  const acrossList = document.getElementById('acrossClues');
+  const downList = document.getElementById('downClues');
+  gridContainer.innerHTML = '';
+  acrossList.innerHTML = '';
+  downList.innerHTML = '';
+
+  if (placed.length === 0) return;
+
+  // Find bounding box to trim unused black space
+  let minR = GRID_SIZE, maxR = 0, minC = GRID_SIZE, maxC = 0;
+  for (let r = 0; r < GRID_SIZE; r++) {
+    for (let c = 0; c < GRID_SIZE; c++) {
+      if (grid[r][c] !== null) {
+        minR = Math.min(minR, r); maxR = Math.max(maxR, r);
+        minC = Math.min(minC, c); maxC = Math.max(maxC, c);
+      }
+    }
+  }
+
+  // Assign standard crossword clue numbers (top-to-bottom, left-to-right)
+  let clueNum = 1;
+  const numberMap = {};
+  for (let r = minR; r <= maxR; r++) {
+    for (let c = minC; c <= maxC; c++) {
+      const startsHere = placed.filter(p => p.row === r && p.col === c);
+      if (startsHere.length > 0) {
+        numberMap[`${r},${c}`] = clueNum;
+        startsHere.forEach(p => p.number = clueNum);
+        clueNum++;
+      }
+    }
+  }
+
+  // Build HTML table
+  const table = document.createElement('table');
+  for (let r = minR; r <= maxR; r++) {
+    const tr = document.createElement('tr');
+    for (let c = minC; c <= maxC; c++) {
+      const td = document.createElement('td');
+      const letter = grid[r][c];
+      if (letter !== null) {
+        td.classList.add('active');
+        if (numberMap[`${r},${c}`]) {
+          const span = document.createElement('span');
+          span.className = 'num';
+          span.textContent = numberMap[`${r},${c}`];
+          td.appendChild(span);
+        }
+        const input = document.createElement('input');
+        input.maxLength = 1;
+        input.dataset.answer = letter;
+        input.addEventListener('input', () => {
+          input.classList.remove('correct', 'wrong');
+        });
+        td.appendChild(input);
+      }
+      tr.appendChild(td);
+    }
+    table.appendChild(tr);
+  }
+  gridContainer.appendChild(table);
+
+  // Render Clues
+  placed.sort((a, b) => a.number - b.number).forEach(item => {
+    const li = document.createElement('li');
+    li.innerHTML = `<strong>${item.number}.</strong> ${item.clue}`;
+    if (item.dir === 'across') acrossList.appendChild(li);
+    else downList.appendChild(li);
+  });
+
+  document.getElementById('cluesContainer').style.display = 'flex';
+  document.getElementById('checkBtn').style.display = 'inline-block';
+}
+
+// Event Listeners
+document.getElementById('generateBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('generateBtn');
+  const status = document.getElementById('status');
+  	const params = new URLSearchParams(window.location.search);
+    //console.log("params: " );
+	// Get all values from repeated parameters as an array
+	const wordsParam = params.getAll("word"); 
+	var rawWords = wordsParam.map(wordsParam => wordsParam.toUpperCase());
+  //const rawWords = document.getElementById('wordlist').value.split('\n');
+
+  btn.disabled = true;
+  status.textContent = 'Fetching dictionary definitions and filtering invalid words...';
+
+  const validEntries = await filterValidWords(rawWords);
+  
+  const excludedCount = rawWords.filter(w => w.trim()).length - validEntries.length;
+if (validEntries.length === 0) {
+status.textContent = 'No words with valid definitions found.';
+btn.disabled = false;
+return;
+}
+const crossword = buildCrossword(validEntries);
+renderCrossword(crossword);
+status.textContent = "Placed "+crossword.placed.length + " of " + validEntries.length + " valid words ("+excludedCount +" excluded).";
+btn.disabled = false;
+});
+document.getElementById('checkBtn').addEventListener('click', () => {
+document.querySelectorAll('#gridContainer input').forEach(input => {
+const val = input.value.trim().toUpperCase();
+if (!val) return;
+input.classList.remove('correct', 'wrong');
+input.classList.add(val === input.dataset.answer ? 'correct' : 'wrong');
+});
+});
+</script>
+</html>

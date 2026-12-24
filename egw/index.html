@@ -28,6 +28,7 @@ Comment:<br>
 <button onclick="LoadSpellingQuiz()">Spelling Quiz</button>
 <button onclick="WordSearch()">Word Search</button>
 <button onclick="WheelOfFortune()">Wheel of Fortune</button>
+<button onclick="Crossword()">Crossword</button>
 
  <ul id="vocab-list"></ul>
 
@@ -146,6 +147,17 @@ function WheelOfFortune(){
 	console.log("vocab quiz");
 	const words = vocabulary;
 	const url = new URL('wheel-of-fortune.html', window.location.href);
+	// Using Repeated Parameters
+	words.forEach(word => url.searchParams.append("word", word));
+	console.log(url.toString()); 
+    window.open(url, "_blank", "popup,width=600,height=400,left=100,top=100");
+
+}
+
+function Crossword(){
+	console.log("crossword");
+	const words = vocabulary;
+	const url = new URL('crossword.html', window.location.href);
 	// Using Repeated Parameters
 	words.forEach(word => url.searchParams.append("word", word));
 	console.log(url.toString()); 
