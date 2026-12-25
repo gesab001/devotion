@@ -558,15 +558,30 @@ async function decryptMessage(password, encryptedBase64) {
     key,
     ciphertextWithTag
   );
-
-  return dec.decode(decryptedBuffer);
+  var decryptedString = dec.decode(decryptedBuffer).toString();
+  //console.log("decryptedString", decryptedString);
+  
+  return decryptedString;
 }
+
+async function resolveEncryptedCredentials(password, dropbox_credentials, purpose){
+		var refreshToken = await decryptMessage(password, dropbox_credentials["refresh_token"]);
+
+		var appKey = await decryptMessage(password, dropbox_credentials["appKey"]);
+		var appSecret = await decryptMessage(password, dropbox_credentials["appSecret"]);
+		//console.log("decrypted refreshtoken: " + refreshToken);
+		//console.log("decrypted appKey: " + appKey);
+		//console.log("decrypted appSecret: " + appSecret);		
+		getDropboxAccessToken(refreshToken, appKey, appSecret, purpose);
+}
+
 
 function getDropboxCredentials(purpose){
 	const xhr = new XMLHttpRequest();
+	const password = prompt("Please enter your password:");
 
 	// 1. Configure the request (Method, URL, Async)
-	xhr.open('GET', 'http://localhost:8000/dropbox_token.json', true);
+	xhr.open('GET', 'dropbox_token.json', true);
 
 	// 2. Tell XHR to automatically parse the JSON response
 	xhr.responseType = 'json';
@@ -577,10 +592,8 @@ function getDropboxCredentials(purpose){
 		// Success! xhr.response is already a JavaScript object
 		const dropbox_credentials = xhr.response;
 		console.log(dropbox_credentials);
-		var refreshToken = dropbox_credentials["refresh_token"];
-		var appKey = dropbox_credentials["appKey"];
-		var appSecret = dropbox_credentials["appSecret"];
-		getDropboxAccessToken(refreshToken, appKey, appSecret, purpose);
+		console.log(dropbox_credentials);
+		resolveEncryptedCredentials(password, dropbox_credentials, purpose);
 
 
 
