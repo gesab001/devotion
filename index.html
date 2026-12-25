@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="
 https://cdn.jsdelivr.net/npm/dropbox@10.66.0/dist/Dropbox-sdk.min.js
+
 "></script>
+
+   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
   <style>
     body { font-family: sans-serif; text-align: center; margin-top: 50px; }
@@ -51,7 +54,11 @@ div.sticky {
 
 
 <body>
-
+    <div id="g_id_onload"
+         data-client_id="YOUR_CLIENT_ID"
+         data-callback="handleCredentialResponse">
+    </div>
+    <div class="g_id_signin" data-type="standard"></div>
 
 
 <h1>TIMER</h1>
